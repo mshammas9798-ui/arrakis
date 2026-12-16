@@ -180,7 +180,16 @@ a {
   will-change: auto;
 }
 
+.intro-picture {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .intro-image {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -286,9 +295,18 @@ body.is-intro-active .atmo-orb {
   contain: layout paint size;
 }
 
+.atmo-picture {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .atmo-backdrop-art {
   position: absolute;
   inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -1748,50 +1766,45 @@ select.glass-input {
   }
 }
 
-/* Dedicated Mobile Portrait Ratio Framing for Cover Page & First Page */
-@media (max-width: 768px) and (orientation: portrait) {
+/* Dedicated 9:16 Mobile Portrait Cover Ratio (Desktop/Laptop/BigScreen keep default 16:9) */
+@media (max-width: 820px) and (orientation: portrait) {
   .intro-curtain {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    background:
-      radial-gradient(115% 42% at 50% 18%, rgba(82, 52, 80, 0.62) 0%, transparent 72%),
-      radial-gradient(95% 36% at 50% 78%, rgba(180, 88, 54, 0.28) 0%, transparent 70%),
-      linear-gradient(180deg, #1B1220 0%, #342139 36%, #241726 70%, #150D17 100%);
+    background-color: var(--obsidian-night);
   }
   .intro-image {
     width: 100%;
-    height: clamp(235px, 44dvh, 410px);
+    height: 100%;
     object-fit: cover;
-    object-position: 50% 44%;
-    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 11%, #000 84%, transparent 100%);
-    mask-image: linear-gradient(180deg, transparent 0%, #000 11%, #000 84%, transparent 100%);
+    object-position: center 38%;
   }
   .intro-vignette {
     background: linear-gradient(
       180deg,
-      rgba(27, 18, 32, 0.42) 0%,
-      transparent 22%,
+      rgba(27, 18, 32, 0.14) 0%,
+      transparent 24%,
       transparent 72%,
-      rgba(21, 13, 23, 0.86) 100%
+      rgba(18, 10, 20, 0.84) 100%
     );
   }
   .atmo-backdrop-art {
-    top: calc(52px + env(safe-area-inset-top));
-    bottom: auto;
-    left: 0;
     width: 100%;
-    height: clamp(220px, 40dvh, 360px);
+    height: 100%;
     object-fit: cover;
-    object-position: 50% 44%;
-    opacity: 0.84;
-    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 12%, #000 74%, transparent 100%);
-    mask-image: linear-gradient(180deg, transparent 0%, #000 12%, #000 74%, transparent 100%);
+    object-position: center 26%;
+    opacity: 0.80;
+  }
+  .atmo-scrim {
+    background: linear-gradient(
+      180deg,
+      rgba(33, 22, 34, 0.28) 0%,
+      rgba(82, 52, 80, 0.12) 24%,
+      rgba(33, 22, 34, 0.24) 52%,
+      rgba(22, 13, 25, 0.88) 94%
+    );
   }
   .hero-stage {
     align-items: flex-end;
-    padding-top: clamp(225px, 37dvh, 330px);
+    padding-top: clamp(255px, 42dvh, 380px);
     padding-bottom: calc(82px + env(safe-area-inset-bottom));
   }
   .hero-glass-console {

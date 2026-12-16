@@ -30,7 +30,10 @@
 
   <!-- Opening Full-Screen Picture Curtain (Fades out smoothly to First Page) -->
   <div class="intro-curtain" id="intro-curtain" role="dialog" aria-label="ARRAKIS Opening Sequence">
-    <img src="./ARRAKIS%20DUNE%20PIC.webp" alt="ARRAKIS Dune Cover" class="intro-image" decoding="sync" fetchpriority="high">
+    <picture class="intro-picture">
+      <source media="(max-width: 820px) and (orientation: portrait)" srcset="./assets/arrakis-cover-mobile.jpg">
+      <img src="./ARRAKIS%20DUNE%20PIC.webp" alt="ARRAKIS Dune Cover" class="intro-image" decoding="sync" fetchpriority="high">
+    </picture>
     <div class="intro-vignette" aria-hidden="true"></div>
     <div class="intro-hud">
       <div class="liquid-pill intro-pill" id="intro-pill">
@@ -47,7 +50,10 @@
 
   <!-- Ambient Arrakis Backdrop for Apple Liquid Glass Refraction -->
   <div class="arrakis-atmosphere" aria-hidden="true">
-    <img src="./ARRAKIS%20DUNE%20PIC.webp" alt="" class="atmo-backdrop-art" decoding="sync">
+    <picture class="atmo-picture">
+      <source media="(max-width: 820px) and (orientation: portrait)" srcset="./assets/arrakis-cover-mobile.jpg">
+      <img src="./ARRAKIS%20DUNE%20PIC.webp" alt="" class="atmo-backdrop-art" decoding="sync">
+    </picture>
     <div class="atmo-scrim"></div>
     <div class="atmo-orb atmo-orb--gold"></div>
     <div class="atmo-orb atmo-orb--violet"></div>
