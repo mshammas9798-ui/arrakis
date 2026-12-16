@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#211622">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+  <title>ARRAKIS — Management Fest | Department of Management Studies</title>
+  <meta name="description" content="ARRAKIS: Management Fest presented by Department of Management Studies (12 – 14 Jan 27), crafted in a Dune aesthetic with Apple Liquid Glass interfaces, Dune Rise typography, Lisan al Gaib soundtrack, and mouse-tracking sandstorm.">
+
+  <!-- Dune Rise Display Font + Clean UI Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.cdnfonts.com/css/dune-rise" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <!-- Mouse-Tracking Small Dune Sandstorm Canvas -->
+  <canvas id="sandstorm-canvas" aria-hidden="true"></canvas>
+
+  <!-- Stormy Page Transition Curtain -->
+  <div class="storm-transition" id="storm-transition" aria-hidden="true">
+    <div class="storm-veil"></div>
+    <canvas id="storm-transition-canvas"></canvas>
+  </div>
+
+  <!-- Opening Full-Screen Picture Curtain (Fades out smoothly to First Page) -->
+  <div class="intro-curtain" id="intro-curtain" role="dialog" aria-label="ARRAKIS Opening Sequence">
+    <img src="./ARRAKIS%20DUNE%20PIC.webp" alt="ARRAKIS Dune Cover" class="intro-image" decoding="sync" fetchpriority="high">
+    <div class="intro-vignette" aria-hidden="true"></div>
+    <div class="intro-hud">
+      <div class="liquid-pill intro-pill" id="intro-pill">
+        <span class="spice-pulse" aria-hidden="true"></span>
+        <span class="font-dune intro-pill-text">ARRAKIS</span>
+        <span class="intro-pill-sep" aria-hidden="true">•</span>
+        <span class="intro-pill-sub" id="intro-hint">Awakening Arrakis • Lisan al Gaib</span>
+      </div>
+      <div class="intro-progress-track" aria-hidden="true">
+        <div class="intro-progress-fill" id="intro-progress-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ambient Arrakis Backdrop for Apple Liquid Glass Refraction -->
+  <div class="arrakis-atmosphere" aria-hidden="true">
+    <img src="./ARRAKIS%20DUNE%20PIC.webp" alt="" class="atmo-backdrop-art" decoding="sync">
+    <div class="atmo-scrim"></div>
+    <div class="atmo-orb atmo-orb--gold"></div>
+    <div class="atmo-orb atmo-orb--violet"></div>
+    <div class="atmo-orb atmo-orb--rust"></div>
+    <div class="atmo-grain"></div>
+  </div>
+
+  <!-- Floating Apple Liquid Glass Top Bar -->
+  <header class="nav-wrapper">
+    <nav class="nav-dock" id="nav-dock" aria-label="Primary Controls">
+      <div class="nav-left-group">
+        <button type="button" class="liquid-pill nav-icon-btn nav-home-btn" id="nav-back-home" style="display: none;" aria-label="Return to First Page">
+          <span>← Home</span>
+        </button>
+        <a href="#home" class="nav-brand" id="nav-brand-link">
+          <span class="nav-brand-orb" aria-hidden="true"></span>
+          <span class="nav-brand-title">ARRAKIS</span>
+        </a>
+      </div>
+
+      <div class="nav-edition-badge" id="nav-page-label">Presented by Department of Management Studies</div>
+
+      <div class="nav-actions">
+        <button type="button" class="liquid-pill nav-icon-btn" id="storm-toggle" title="Toggle mouse-tracking Dune sandstorm" aria-pressed="true">
+          <span class="dot-live" aria-hidden="true"></span>
+          <span>Storm</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ==================== PAGE 1: FIRST PAGE ==================== -->
+  <main class="app-shell">
+    <section class="page-view is-active" id="page-home" aria-label="ARRAKIS First Page">
+      <div class="hero-stage">
+        <div class="container hero-inner">
+          <div class="liquid-glass liquid-glass--interactive hero-glass-console">
+            <div class="hero-console-left">
+              <div class="hero-eyebrow">
+                <span class="spice-pulse" aria-hidden="true"></span>
+                <span>Management Fest • 12 – 14 Jan 27</span>
+              </div>
+
+              <h1 class="hero-title gold-gradient-text">ARRAKIS</h1>
+              <p class="hero-presented">PRESENTED BY DEPARTMENT OF MANAGEMENT STUDIES</p>
+
+              <p class="hero-tagline">
+                Nine competitions across strategy, HR, marketing, quiz, treasure hunt, and sports—command the arena.
+              </p>
+
+              <div class="hero-actions">
+                <button type="button" class="liquid-pill liquid-pill--gold hero-btn" id="hero-events-btn">
+                  <span>Events</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+                    <path d="M5 12h14"/>
+                    <path d="M13 6l6 6-6 6"/>
+                  </svg>
+                </button>
+                <button type="button" class="liquid-pill hero-btn" id="replay-intro-btn">
+                  <span>Replay Opening</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="hero-console-right">
+              <div class="countdown-strip" aria-label="Countdown to ARRAKIS">
+                <div class="countdown-cell">
+                  <span class="countdown-num" id="cd-days">00</span>
+                  <span class="countdown-label">Days</span>
+                </div>
+                <div class="countdown-cell">
+                  <span class="countdown-num" id="cd-hours">00</span>
+                  <span class="countdown-label">Hours</span>
+                </div>
+                <div class="countdown-cell">
+                  <span class="countdown-num" id="cd-mins">00</span>
+                  <span class="countdown-label">Mins</span>
+                </div>
+                <div class="countdown-cell">
+                  <span class="countdown-num" id="cd-secs">00</span>
+                  <span class="countdown-label">Secs</span>
+                </div>
+              </div>
+
+              <div class="hero-mini-metrics">
+                <div class="mini-metric">
+                  <strong>09</strong>
+                  <span>Events</span>
+                </div>
+                <div class="mini-metric">
+                  <strong>03</strong>
+                  <span>Days</span>
+                </div>
+                <div class="mini-metric">
+                  <strong>12–14</strong>
+                  <span>Jan 27</span>
+                </div>
+                <div class="mini-metric">
+                  <strong>OPEN</strong>
+                  <span>Online/Spot</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 2: EVENTS LIST PAGE ==================== -->
+    <section class="page-view" id="page-events" aria-label="Events List Page">
+      <div class="container subpage-container">
+        <div class="subpage-head">
+          <span class="section-kicker">12 – 14 Jan 27 • Fest Lineup</span>
+          <h2 class="section-title gold-gradient-text">Official Events</h2>
+          <p class="section-subtitle">
+            Tap any event card below to view full eligibility, fees, and official competition guidelines.
+          </p>
+        </div>
+
+        <div class="filter-bar" role="tablist" aria-label="Filter fest events by category">
+          <button type="button" class="liquid-pill filter-pill is-active" data-filter="all" role="tab" aria-selected="true">All Events (9)</button>
+          <button type="button" class="liquid-pill filter-pill" data-filter="flagship" role="tab" aria-selected="false">Flagship</button>
+          <button type="button" class="liquid-pill filter-pill" data-filter="management" role="tab" aria-selected="false">Management</button>
+          <button type="button" class="liquid-pill filter-pill" data-filter="campus" role="tab" aria-selected="false">Campus &amp; Fun</button>
+          <button type="button" class="liquid-pill filter-pill" data-filter="sports" role="tab" aria-selected="false">Sports &amp; Chess</button>
+        </div>
+
+        <div class="events-grid" id="events-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 3: EVENT DETAILS PAGE ==================== -->
+    <section class="page-view" id="page-detail" aria-label="Event Details Page">
+      <div class="container subpage-container">
+        <div class="detail-topbar detail-topbar--split">
+          <button type="button" class="liquid-pill detail-back-btn" id="detail-back-btn">
+            <span>← All Events</span>
+          </button>
+          <button type="button" class="liquid-pill liquid-pill--gold detail-quick-reg-btn" id="detail-quick-reg-btn">
+            <span>Register</span>
+          </button>
+        </div>
+
+        <article class="liquid-glass detail-shell">
+          <div class="detail-hero-row">
+            <div>
+              <span class="event-badge event-badge--flagship" id="detail-code">EVENT 01</span>
+              <h2 class="detail-title gold-gradient-text" id="detail-title">Best Manager</h2>
+              <div class="detail-domain" id="detail-domain">The Ultimate Business Challenge</div>
+            </div>
+            <button type="button" class="liquid-pill liquid-pill--gold detail-register-cta" id="detail-register-btn">
+              <span>Register Now</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+                <path d="M5 12h14"/>
+                <path d="M13 6l6 6-6 6"/>
+              </svg>
+            </button>
+          </div>
+
+          <p class="detail-summary" id="detail-summary"></p>
+
+          <div class="detail-stats-grid">
+            <div class="detail-stat-box">
+              <span>Team Format</span>
+              <strong id="detail-team"></strong>
+            </div>
+            <div class="detail-stat-box">
+              <span>Registration Fee</span>
+              <strong id="detail-fee"></strong>
+            </div>
+            <div class="detail-stat-box">
+              <span>Reg. Mode</span>
+              <strong id="detail-mode"></strong>
+            </div>
+            <div class="detail-stat-box">
+              <span>Eligibility</span>
+              <strong id="detail-eligibility"></strong>
+            </div>
+          </div>
+
+          <div class="detail-highlights-wrap">
+            <h3 class="font-dune detail-subheading">Quick Highlights</h3>
+            <div class="detail-highlights" id="detail-highlights"></div>
+          </div>
+
+          <div class="detail-panel">
+            <div class="detail-rules-head">
+              <h3 class="font-dune detail-subheading" style="margin-bottom:0;">Official Guidelines &amp; Rules</h3>
+              <span class="rules-count-badge" id="detail-rules-count">17 Rules</span>
+            </div>
+            <ol class="detail-rules-list" id="detail-rules"></ol>
+          </div>
+
+          <div class="detail-bottom-cta-wrap">
+            <button type="button" class="liquid-pill liquid-pill--gold detail-register-cta detail-register-bottom" id="detail-register-bottom-btn">
+              <span>Proceed to Registration</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
+                <path d="M5 12h14"/>
+                <path d="M13 6l6 6-6 6"/>
+              </svg>
+            </button>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- Sandstorm Registration Pop-up Modal (Sends directly to WhatsApp +91 9847258924) -->
+  <div class="reg-modal-backdrop" id="register-modal" role="dialog" aria-modal="true" aria-labelledby="reg-modal-title" aria-hidden="true">
+    <canvas id="modal-storm-canvas" aria-hidden="true"></canvas>
+    <div class="liquid-glass reg-modal-panel" id="reg-modal-panel">
+      <div class="reg-modal-head">
+        <div>
+          <span class="event-badge event-badge--flagship" id="reg-modal-badge">EVENT 01 • ₹ 100</span>
+          <h2 class="font-dune reg-modal-title gold-gradient-text" id="reg-modal-title">Event Registration</h2>
+        </div>
+        <button type="button" class="reg-modal-close" id="reg-modal-close" aria-label="Close registration popup">&times;</button>
+      </div>
+
+      <div class="reg-contact-strip">
+        <span class="reg-contact-label">Contact Info</span>
+        <a href="tel:+919847258924" class="reg-contact-number">+91 9847258924</a>
+      </div>
+
+      <form class="reg-modal-form" id="register-form">
+        <div class="form-grid reg-modal-grid">
+          <div class="form-field form-field--full">
+            <label for="reg-trial">Event</label>
+            <select id="reg-trial" class="glass-input" required></select>
+          </div>
+
+          <div class="form-field form-field--full">
+            <label for="reg-name">Full Name</label>
+            <input id="reg-name" type="text" class="glass-input" placeholder="Your full name" autocomplete="name" enterkeyhint="next" required>
+          </div>
+
+          <div class="form-field">
+            <label for="reg-dept">Department</label>
+            <input id="reg-dept" type="text" class="glass-input" placeholder="e.g. BBA / B.Com / Mgmt" enterkeyhint="next" required>
+          </div>
+
+          <div class="form-field">
+            <label for="reg-year">Year</label>
+            <select id="reg-year" class="glass-input" required>
+              <option value="" disabled selected>Select Year</option>
+              <option value="1st Yr">1st Yr</option>
+              <option value="2nd Yr">2nd Yr</option>
+              <option value="3rd Yr">3rd Yr</option>
+              <option value="4th Yr">4th Yr</option>
+              <option value="PG">PG</option>
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="reg-admission">Admission Number</label>
+            <input id="reg-admission" type="text" class="glass-input" placeholder="Enter admission number" autocapitalize="characters" enterkeyhint="next" required>
+          </div>
+
+          <div class="form-field">
+            <label for="reg-phone">Phone No</label>
+            <input id="reg-phone" type="tel" inputmode="tel" class="glass-input" placeholder="Your 10-digit phone no" autocomplete="tel" enterkeyhint="done" required>
+          </div>
+
+          <div class="form-field form-field--full">
+            <button type="submit" class="liquid-pill liquid-pill--gold submit-btn" id="reg-submit-btn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12.03 2C6.5 2 2.02 6.48 2.02 12c0 1.98.57 3.83 1.56 5.39L2 22l4.74-1.53A9.94 9.94 0 0 0 12.03 22c5.52 0 9.99-4.48 9.99-10S17.55 2 12.03 2zm5.82 14.12c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.13.1-1.82-.12-.42-.13-.96-.31-1.65-.61-2.9-1.26-4.79-4.18-4.93-4.37-.14-.19-1.18-1.57-1.18-3 0-1.43.75-2.13 1.02-2.42.27-.29.59-.36.79-.36h.57c.18 0 .43-.07.67.51.24.58.82 2 .89 2.15.07.15.12.32.02.51-.1.19-.15.31-.29.48-.15.17-.31.38-.44.51-.15.15-.3.31-.13.6.17.29.75 1.24 1.61 2.01 1.11.99 2.04 1.3 2.33 1.44.29.15.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.38-.24.64-.15.27.1 1.68.79 1.97.94.29.14.48.22.55.34.07.12.07.7-.17 1.38z"/>
+              </svg>
+              <span>Send Registration on WhatsApp</span>
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <div class="reg-confirm-box" id="reg-confirm-box" style="display: none;" aria-live="polite">
+        <div class="reg-confirm-text">
+          Ready to send to <strong>+91 9847258924</strong>
+          <span id="reg-confirm-ref"></span>
+        </div>
+        <div class="reg-confirm-actions">
+          <a href="https://wa.me/919847258924" id="reg-wa-link" target="_blank" rel="noopener" class="liquid-pill liquid-pill--gold">Open WhatsApp →</a>
+          <button type="button" class="liquid-pill" id="reg-copy-btn">Copy Details</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Apple Liquid Glass Soundtrack Capsule (Plays continuously across all pages) -->
+  <aside class="audio-capsule" id="audio-capsule" aria-label="Lisan al Gaib Soundtrack">
+    <audio id="fest-audio" autoplay loop preload="auto">
+      <source src="./Lisan%20al%20Gaib.mp3" type="audio/mpeg">
+    </audio>
+    <div class="audio-eq" aria-hidden="true" style="padding-left: 8px;">
+      <span></span><span></span><span></span><span></span>
+    </div>
+    <div class="audio-info">
+      <span class="audio-title">Lisan al Gaib</span>
+      <span class="audio-sub" id="audio-status">Continuous Score</span>
+    </div>
+    <button type="button" class="audio-mute-btn" id="audio-mute-btn" aria-label="Mute or unmute soundtrack" title="Mute / Unmute">
+      <svg id="icon-vol" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+      </svg>
+      <svg id="icon-muted" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none;" aria-hidden="true">
+        <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+        <line x1="23" y1="9" x2="17" y2="15"/>
+        <line x1="17" y1="9" x2="23" y2="15"/>
+      </svg>
+    </button>
+  </aside>
+
+  <script defer src="js/data.js"></script>
+  <script defer src="js/sandstorm.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
