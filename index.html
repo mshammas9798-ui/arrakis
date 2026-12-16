@@ -10,15 +10,17 @@
   <title>ARRAKIS — Management Fest | Department of Management Studies</title>
   <meta name="description" content="ARRAKIS: Management Fest presented by Department of Management Studies (12 – 14 Jan 27), crafted in a Dune aesthetic with Apple Liquid Glass interfaces, Dune Rise typography, Lisan al Gaib soundtrack, and mouse-tracking sandstorm.">
 
-  <!-- Dune Rise Display Font + Clean UI Sans -->
+  <!-- Responsive Cover Preload (Mobile 9:16 vs Laptop/BigScreen 16:9) & Non-Blocking Fonts -->
+  <link rel="preload" as="image" href="./assets/arrakis-cover-mobile.jpg" media="(max-width: 820px) and (orientation: portrait)">
+  <link rel="preload" as="image" href="./ARRAKIS%20DUNE%20PIC.webp" media="(min-width: 821px), (orientation: landscape)">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.cdnfonts.com/css/dune-rise" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
 
   <link rel="stylesheet" href="css/styles.css">
 </head>
-<body>
+<body class="is-intro-active">
   <!-- Mouse-Tracking Small Dune Sandstorm Canvas -->
   <canvas id="sandstorm-canvas" aria-hidden="true"></canvas>
 
@@ -52,7 +54,7 @@
   <div class="arrakis-atmosphere" aria-hidden="true">
     <picture class="atmo-picture">
       <source media="(max-width: 820px) and (orientation: portrait)" srcset="./assets/arrakis-cover-mobile.jpg">
-      <img src="./ARRAKIS%20DUNE%20PIC.webp" alt="" class="atmo-backdrop-art" decoding="sync">
+      <img src="./ARRAKIS%20DUNE%20PIC.webp" alt="" class="atmo-backdrop-art" decoding="async">
     </picture>
     <div class="atmo-scrim"></div>
     <div class="atmo-orb atmo-orb--gold"></div>
@@ -343,7 +345,7 @@
 
   <!-- Floating Apple Liquid Glass Soundtrack Capsule (Plays continuously across all pages) -->
   <aside class="audio-capsule" id="audio-capsule" aria-label="Lisan al Gaib Soundtrack">
-    <audio id="fest-audio" autoplay loop preload="auto">
+    <audio id="fest-audio" autoplay loop preload="metadata">
       <source src="./Lisan%20al%20Gaib.mp3" type="audio/mpeg">
     </audio>
     <div class="audio-eq" aria-hidden="true" style="padding-left: 8px;">

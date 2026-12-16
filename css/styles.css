@@ -29,8 +29,8 @@
 
   /* Apple Liquid Glass Material Tokens */
   --glass-border: rgba(216, 178, 152, 0.22);
-  --glass-blur: blur(26px) saturate(185%) contrast(1.04);
-  --glass-blur-heavy: blur(36px) saturate(195%) contrast(1.06);
+  --glass-blur: blur(16px) saturate(165%);
+  --glass-blur-heavy: blur(20px) saturate(175%);
   --glass-shadow:
     0 24px 60px rgba(12, 7, 14, 0.56),
     0 4px 16px rgba(12, 7, 14, 0.32),
@@ -312,7 +312,6 @@ body.is-intro-active .atmo-orb {
   object-fit: cover;
   object-position: center 26%;
   opacity: 0.56;
-  filter: saturate(1.08) contrast(1.06);
 }
 
 .atmo-scrim {
@@ -328,13 +327,11 @@ body.is-intro-active .atmo-orb {
     radial-gradient(ellipse 78% 54% at 50% 40%, transparent 32%, rgba(21, 13, 22, 0.64) 100%);
 }
 
-/* Soft radial glows without heavy GPU blur passes for 60fps on Android & iOS */
+/* Static atmospheric radial glows (no infinite animation behind backdrop-filter) */
 .atmo-orb {
   position: absolute;
   border-radius: 50%;
-  opacity: 0.56;
-  will-change: transform;
-  animation: atmoFloat 24s ease-in-out infinite alternate;
+  opacity: 0.52;
 }
 
 .atmo-orb--gold {
@@ -355,8 +352,6 @@ body.is-intro-active .atmo-orb {
   top: 28%;
   left: -18%;
   background: radial-gradient(circle, rgba(82, 52, 80, 0.52) 0%, rgba(82, 52, 80, 0.18) 44%, transparent 72%);
-  animation-duration: 30s;
-  animation-delay: -5s;
 }
 
 .atmo-orb--rust {
@@ -367,8 +362,6 @@ body.is-intro-active .atmo-orb {
   bottom: -16%;
   right: 8%;
   background: radial-gradient(circle, rgba(180, 88, 54, 0.30) 0%, rgba(222, 148, 91, 0.11) 42%, transparent 72%);
-  animation-duration: 26s;
-  animation-delay: -10s;
 }
 
 .atmo-grain {
@@ -377,12 +370,6 @@ body.is-intro-active .atmo-orb {
   opacity: 0.035;
   background-image: radial-gradient(rgba(216, 178, 152, 0.9) 0.7px, transparent 0.7px);
   background-size: 24px 24px;
-}
-
-@keyframes atmoFloat {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(3%, -4%, 0) scale(1.06); }
-  100% { transform: translate3d(-4%, 3%, 0) scale(0.96); }
 }
 
 /* ---------- Core Apple Liquid Glass Surfaces ---------- */
@@ -782,13 +769,7 @@ body.is-intro-active .atmo-orb {
   border-radius: 50%;
   background: var(--desert-gold);
   box-shadow: 0 0 12px var(--desert-gold);
-  animation: pulseGold 2.4s ease-in-out infinite;
   flex-shrink: 0;
-}
-
-@keyframes pulseGold {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.35); opacity: 0.6; }
 }
 
 .hero-title {
@@ -987,6 +968,9 @@ body.is-intro-active .atmo-orb {
   gap: 20px;
   min-height: 318px;
   cursor: pointer;
+  contain: layout style paint;
+  content-visibility: auto;
+  contain-intrinsic-size: 318px;
 }
 
 .event-card--flagship {
@@ -1623,10 +1607,12 @@ select.glass-input {
 
 .audio-eq span {
   width: 3px;
-  height: 4px;
+  height: 16px;
   border-radius: 99px;
   background: linear-gradient(180deg, var(--desert-gold), var(--terracotta-rust));
-  transition: height 0.2s ease;
+  transform-origin: bottom center;
+  transform: scaleY(0.25);
+  transition: transform 0.2s ease, opacity 0.2s ease;
 }
 
 .audio-capsule.is-playing .audio-eq span {
@@ -1638,8 +1624,8 @@ select.glass-input {
 .audio-capsule.is-playing .audio-eq span:nth-child(4) { animation-delay: 0.12s; }
 
 @keyframes eqBounce {
-  0% { height: 4px; opacity: 0.65; }
-  100% { height: 17px; opacity: 1; }
+  0% { transform: scaleY(0.25); opacity: 0.65; }
+  100% { transform: scaleY(1); opacity: 1; }
 }
 
 .audio-mute-btn {

@@ -29,7 +29,7 @@
 
   let width = window.innerWidth;
   let height = window.innerHeight;
-  let dpr = Math.min(window.devicePixelRatio || 1, isTouchOrMobile ? 1 : 2);
+  let dpr = Math.min(window.devicePixelRatio || 1, isTouchOrMobile ? 1 : 1.25);
 
   // Pointer & Storm Core Physics
   let targetX = width * 0.62;
@@ -43,11 +43,27 @@
   let pointerSpeed = 0;
   let hasPointerMoved = false;
   let enabled = !prefersReducedMotion;
-  let globalOpacity = enabled && !isTouchOrMobile ? 1 : 0;
+  let globalOpacity = 0;
   let animFrameId = null;
   let time = 0;
   let lastTouchTs = 0;
   const TOUCH_IDLE_MS = 1400;
+  let dirtyBox = null;
+
+  // Pre-rendered radial aura sprite (avoids allocating createRadialGradient 60fps)
+  const auraCanvas = document.createElement('canvas');
+  auraCanvas.width = 128;
+  auraCanvas.height = 128;
+  const aCtx = auraCanvas.getContext('2d');
+  if (aCtx) {
+    const aGrad = aCtx.createRadialGradient(64, 64, 2, 64, 64, 64);
+    aGrad.addColorStop(0, `rgba(${COLORS.gold}, 0.14)`);
+    aGrad.addColorStop(0.45, `rgba(${COLORS.amber}, 0.085)`);
+    aGrad.addColorStop(0.8, `rgba(${COLORS.violet}, 0.03)`);
+    aGrad.addColorStop(1, 'rgba(33, 22, 34, 0)');
+    aCtx.fillStyle = aGrad;
+    aCtx.fillRect(0, 0, 128, 128);
+  }
 
   // Pre-rendered soft dust puff sprite for buttery 60fps volumetric haze
   const puffCanvas = document.createElement('canvas');
@@ -65,9 +81,9 @@
   }
 
   // Particle Pools (Compact localized storm around cursor; lighter pool on mobile)
-  const GRAIN_COUNT = isTouchOrMobile ? 42 : 92;
-  const PUFF_COUNT = isTouchOrMobile ? 5 : 10;
-  const SPICE_COUNT = isTouchOrMobile ? 7 : 14;
+  const GRAIN_COUNT = isTouchOrMobile ? 36 : 64;
+  const PUFF_COUNT = isTouchOrMobile ? 4 : 8;
+  const SPICE_COUNT = isTouchOrMobile ? 6 : 10;
 
   const grains = [];
   const puffs = [];
@@ -145,12 +161,12 @@
     }
   }
 
-  function isIntroLockedForTouch() {
-    return isTouchOrMobile && document.body && document.body.classList.contains('is-intro-active');
+  function isIntroActive() {
+    return document.body && document.body.classList.contains('is-intro-active');
   }
 
   function wakeTouchStorm(x, y, pulseSpeed) {
-    if (!enabled || document.hidden || isIntroLockedForTouch()) return;
+    if (!enabled || document.hidden || isIntroActive()) return;
     hasPointerMoved = true;
     targetX = x;
     targetY = y;
@@ -158,6 +174,7 @@
       stormX = x;
       stormY = y;
       initPools();
+      dirtyBox = null;
       lastTs = performance.now();
       animFrameId = window.requestAnimationFrame(frame);
     }
@@ -170,10 +187,11 @@
   function resize() {
     width = window.innerWidth;
     height = window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, isTouchOrMobile || width < 768 ? 1 : 2);
+    dpr = Math.min(window.devicePixelRatio || 1, isTouchOrMobile || width < 768 ? 1 : 1.25);
     canvas.width = Math.floor(width * dpr);
     canvas.height = Math.floor(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    dirtyBox = null;
   }
 
   window.addEventListener('resize', resize, { passive: true });
@@ -185,7 +203,7 @@
       hasPointerMoved = true;
       targetX = e.clientX;
       targetY = e.clientY;
-      if (enabled && !document.hidden && !animFrameId) {
+      if (enabled && !document.hidden && !isIntroActive() && !animFrameId) {
         lastTs = performance.now();
         animFrameId = window.requestAnimationFrame(frame);
       }
@@ -222,7 +240,7 @@
       targetY = e.clientY;
       // Subtle micro-gust pulse on click
       pointerSpeed = Math.min(pointerSpeed + 18, 42);
-      if (enabled && !document.hidden && !animFrameId) {
+      if (enabled && !document.hidden && !isIntroActive() && !animFrameId) {
         lastTs = performance.now();
         animFrameId = window.requestAnimationFrame(frame);
       }
@@ -233,6 +251,13 @@
   let lastTs = performance.now();
 
   function frame(now) {
+    if (isIntroActive()) {
+      ctx.clearRect(0, 0, width, height);
+      dirtyBox = null;
+      animFrameId = null;
+      return;
+    }
+
     const dt = Math.min((now - lastTs) / 1000, 0.05);
     lastTs = now;
     time += dt;
@@ -242,10 +267,16 @@
     const targetOpacity = enabled && touchActive ? 1 : 0;
     globalOpacity += (targetOpacity - globalOpacity) * Math.min(1, dt * (touchActive ? 10 : 5));
 
-    ctx.clearRect(0, 0, width, height);
+    if (dirtyBox) {
+      ctx.clearRect(dirtyBox.x, dirtyBox.y, dirtyBox.w, dirtyBox.h);
+    } else {
+      ctx.clearRect(0, 0, width, height);
+    }
 
     if (globalOpacity <= 0.01 && (!enabled || !touchActive)) {
       globalOpacity = 0;
+      ctx.clearRect(0, 0, width, height);
+      dirtyBox = null;
       animFrameId = null;
       return;
     }
@@ -275,20 +306,16 @@
     stormVx = (stormX - oldStormX) / Math.max(dt, 0.008) * 0.04;
     stormVy = (stormY - oldStormY) / Math.max(dt, 0.008) * 0.04;
 
-    ctx.save();
-    ctx.globalAlpha = globalOpacity;
+    // Track localized dirty bounding box to clear only ~280x280 instead of full viewport
+    let minX = stormX - 110;
+    let minY = stormY - 110;
+    let maxX = stormX + 110;
+    let maxY = stormY + 110;
 
-    // 1. Subtle localized desert vortex ambient aura around cursor
+    // 1. Subtle localized desert vortex ambient aura around cursor (pre-rendered sprite)
     const coreRadius = 42 + energy * 32;
-    const aura = ctx.createRadialGradient(stormX, stormY, 2, stormX, stormY, coreRadius);
-    aura.addColorStop(0, `rgba(${COLORS.gold}, ${0.055 + energy * 0.05})`);
-    aura.addColorStop(0.45, `rgba(${COLORS.amber}, ${0.032 + energy * 0.04})`);
-    aura.addColorStop(0.8, `rgba(${COLORS.violet}, 0.015)`);
-    aura.addColorStop(1, 'rgba(33, 22, 34, 0)');
-    ctx.fillStyle = aura;
-    ctx.beginPath();
-    ctx.arc(stormX, stormY, coreRadius, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.globalAlpha = globalOpacity * (0.45 + energy * 0.45);
+    ctx.drawImage(auraCanvas, stormX - coreRadius, stormY - coreRadius, coreRadius * 2, coreRadius * 2);
 
     // 2. Soft volumetric sandstorm haze puffs
     for (let i = 0; i < PUFF_COUNT; i++) {
@@ -320,13 +347,20 @@
 
       const alpha = envelope * p.alphaMax * (0.68 + energy * 0.5);
       const drawSize = p.size * (0.76 + progress * 0.35 + energy * 0.2);
+      const halfDraw = drawSize * 0.5;
+      if (p.x - halfDraw < minX) minX = p.x - halfDraw;
+      if (p.y - halfDraw < minY) minY = p.y - halfDraw;
+      if (p.x + halfDraw > maxX) maxX = p.x + halfDraw;
+      if (p.y + halfDraw > maxY) maxY = p.y + halfDraw;
 
       ctx.globalAlpha = globalOpacity * alpha;
-      ctx.drawImage(puffCanvas, p.x - drawSize * 0.5, p.y - drawSize * 0.5, drawSize, drawSize);
+      ctx.drawImage(puffCanvas, p.x - halfDraw, p.y - halfDraw, drawSize, drawSize);
     }
 
-    // 3. Swirling Wind-Swept Sand Streaks
-    ctx.lineCap = 'round';
+    // 3. Swirling Wind-Swept Sand Streaks (batched by palette color for minimal GPU draw calls)
+    const bucketColors = [COLORS.gold, COLORS.amber, COLORS.haze, COLORS.rust];
+    const segBuckets = [[], [], [], []];
+
     for (let i = 0; i < GRAIN_COUNT; i++) {
       const g = grains[i];
       g.life += dt;
@@ -341,13 +375,11 @@
       const dy = g.y - stormY;
       const dist = Math.hypot(dx, dy) + 0.001;
 
-      // Normalized radial & tangential vectors (flattening slightly into elliptical Dune vortex)
       const nx = dx / dist;
       const ny = dy / dist;
       const tx = -ny * g.orbitSpeed;
       const ty = nx * g.orbitSpeed * 0.82;
 
-      // Curl noise harmonic for organic desert gusts
       const curl = Math.sin(g.x * 0.03 + time * 2.4) * Math.cos(g.y * 0.03 - time * 1.9);
       const targetRadius = 17 + energy * 28;
       const radialCorrection = (targetRadius - dist) * 0.065;
@@ -356,7 +388,6 @@
       g.vx += (tx * swirlSpeed + nx * radialCorrection * 12 + curl * 11) * dt * 2.2;
       g.vy += (ty * swirlSpeed + ny * radialCorrection * 12 - curl * 8) * dt * 2.2;
 
-      // Dampen velocity for crisp curves
       g.vx *= 0.89;
       g.vy *= 0.89;
 
@@ -365,22 +396,47 @@
       g.x += g.vx + stormVx * 0.18;
       g.y += g.vy + stormVy * 0.18;
 
-      // Draw velocity-stretched sand grain streak
-      const tailScale = 1.15 + energy * 0.9;
+      const tailScale = (0.35 + fade * 0.95) * (1.1 + energy * 0.85);
       const x0 = g.x - (g.x - prevX) * tailScale;
       const y0 = g.y - (g.y - prevY) * tailScale;
 
-      const alpha = fade * g.alphaMax * (0.72 + energy * 0.45);
-      ctx.globalAlpha = globalOpacity * alpha;
-      ctx.strokeStyle = `rgb(${g.color})`;
-      ctx.lineWidth = g.size;
+      if (x0 < minX) minX = x0;
+      if (y0 < minY) minY = y0;
+      if (g.x > maxX) maxX = g.x;
+      if (g.y > maxY) maxY = g.y;
+      if (g.x < minX) minX = g.x;
+      if (g.y < minY) minY = g.y;
+      if (x0 > maxX) maxX = x0;
+      if (y0 > maxY) maxY = y0;
+
+      let bIdx = 3;
+      if (g.color === COLORS.gold) bIdx = 0;
+      else if (g.color === COLORS.amber) bIdx = 1;
+      else if (g.color === COLORS.haze) bIdx = 2;
+      segBuckets[bIdx].push(x0, y0, g.x, g.y);
+    }
+
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 1.25;
+    ctx.globalAlpha = globalOpacity * (0.48 + energy * 0.34);
+    for (let b = 0; b < 4; b++) {
+      const segs = segBuckets[b];
+      if (!segs.length) continue;
+      ctx.strokeStyle = `rgb(${bucketColors[b]})`;
       ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      ctx.lineTo(g.x, g.y);
+      for (let j = 0; j < segs.length; j += 4) {
+        ctx.moveTo(segs[j], segs[j + 1]);
+        ctx.lineTo(segs[j + 2], segs[j + 3]);
+      }
       ctx.stroke();
     }
 
-    // 4. Shimmering Spice Melange Motes
+    // 4. Shimmering Spice Melange Motes (batched into 2 fills)
+    ctx.globalAlpha = globalOpacity * 0.72;
+    const spiceGold = [];
+    const spiceViolet = [];
+    const spiceScale = 0.75 + energy * 0.35;
+
     for (let i = 0; i < SPICE_COUNT; i++) {
       const s = spices[i];
       s.life += dt;
@@ -390,7 +446,6 @@
 
       const progress = s.life / s.maxLife;
       const fade = Math.sin(progress * Math.PI);
-      const twinkle = 0.55 + 0.45 * Math.sin(time * 7 + s.twinkleOffset);
 
       const dx = s.x - stormX;
       const dy = s.y - stormY;
@@ -404,14 +459,42 @@
       s.x += s.vx + stormVx * 0.14;
       s.y += s.vy + stormVy * 0.14;
 
-      ctx.globalAlpha = globalOpacity * fade * twinkle * 0.85;
-      ctx.fillStyle = s.isViolet ? 'rgba(182, 134, 198, 0.95)' : `rgb(${COLORS.gold})`;
+      const rad = s.size * spiceScale * (0.4 + fade * 0.75);
+      if (s.x - rad < minX) minX = s.x - rad;
+      if (s.y - rad < minY) minY = s.y - rad;
+      if (s.x + rad > maxX) maxX = s.x + rad;
+      if (s.y + rad > maxY) maxY = s.y + rad;
+
+      (s.isViolet ? spiceViolet : spiceGold).push(s.x, s.y, rad);
+    }
+
+    if (spiceGold.length) {
+      ctx.fillStyle = `rgb(${COLORS.gold})`;
       ctx.beginPath();
-      ctx.arc(s.x, s.y, s.size * (0.75 + energy * 0.35), 0, Math.PI * 2);
+      for (let k = 0; k < spiceGold.length; k += 3) {
+        ctx.moveTo(spiceGold[k] + spiceGold[k + 2], spiceGold[k + 1]);
+        ctx.arc(spiceGold[k], spiceGold[k + 1], spiceGold[k + 2], 0, Math.PI * 2);
+      }
+      ctx.fill();
+    }
+    if (spiceViolet.length) {
+      ctx.fillStyle = 'rgba(182, 134, 198, 0.95)';
+      ctx.beginPath();
+      for (let k = 0; k < spiceViolet.length; k += 3) {
+        ctx.moveTo(spiceViolet[k] + spiceViolet[k + 2], spiceViolet[k + 1]);
+        ctx.arc(spiceViolet[k], spiceViolet[k + 1], spiceViolet[k + 2], 0, Math.PI * 2);
+      }
       ctx.fill();
     }
 
-    ctx.restore();
+    const pad = 42;
+    dirtyBox = {
+      x: Math.max(0, Math.floor(minX - pad)),
+      y: Math.max(0, Math.floor(minY - pad)),
+      w: Math.ceil(maxX - minX + pad * 2),
+      h: Math.ceil(maxY - minY + pad * 2)
+    };
+
     if (!document.hidden) {
       animFrameId = window.requestAnimationFrame(frame);
     } else {
@@ -421,12 +504,20 @@
 
   resize();
   initPools();
-  if (enabled && !document.hidden && !isTouchOrMobile) {
+  if (enabled && !document.hidden && !isTouchOrMobile && !isIntroActive()) {
+    globalOpacity = 1;
     animFrameId = window.requestAnimationFrame(frame);
   }
 
+  document.addEventListener('arrakis:introDone', function () {
+    if (enabled && !document.hidden && !isTouchOrMobile && !animFrameId) {
+      lastTs = performance.now();
+      animFrameId = window.requestAnimationFrame(frame);
+    }
+  });
+
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && enabled && !isTouchOrMobile && !animFrameId) {
+    if (!document.hidden && enabled && !isTouchOrMobile && !isIntroActive() && !animFrameId) {
       lastTs = performance.now();
       animFrameId = window.requestAnimationFrame(frame);
     } else if (document.hidden && animFrameId) {
@@ -444,7 +535,7 @@
       if (enabled) {
         if (isTouchOrMobile) {
           wakeTouchStorm(width * 0.5, height * 0.62, 16);
-        } else if (!animFrameId && !document.hidden) {
+        } else if (!animFrameId && !document.hidden && !isIntroActive()) {
           lastTs = performance.now();
           animFrameId = window.requestAnimationFrame(frame);
         }
@@ -454,6 +545,7 @@
           animFrameId = null;
         }
         globalOpacity = 0;
+        dirtyBox = null;
         ctx.clearRect(0, 0, width, height);
       }
     }
@@ -593,7 +685,7 @@
       const mw = window.innerWidth;
       const mh = window.innerHeight;
       const smallScreen = mw < 768;
-      const mdpr = Math.min(window.devicePixelRatio || 1, smallScreen ? 1.5 : 2);
+      const mdpr = Math.min(window.devicePixelRatio || 1, smallScreen ? 1 : 1.25);
       modalStormCanvas.width = Math.floor(mw * mdpr);
       modalStormCanvas.height = Math.floor(mh * mdpr);
       modalStormCtx.setTransform(mdpr, 0, 0, mdpr, 0, 0);
@@ -601,8 +693,8 @@
       const cx = mw * 0.5;
       const cy = mh * 0.5;
       const colorList = [COLORS.gold, COLORS.amber, COLORS.haze, COLORS.rust];
-      const grainTotal = smallScreen ? 75 : 130;
-      const cloudTotal = smallScreen ? 12 : 18;
+      const grainTotal = smallScreen ? 52 : 104;
+      const cloudTotal = smallScreen ? 10 : 16;
       const swirlGrains = [];
       const swirlClouds = [];
 

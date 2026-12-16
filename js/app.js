@@ -15,15 +15,24 @@ document.addEventListener('DOMContentLoaded', function () {
     elements.forEach(function (el) {
       if (el.dataset.glassTracked) return;
       el.dataset.glassTracked = '1';
+      let pendingRaf = 0;
+      let lastX = 0;
+      let lastY = 0;
       el.addEventListener(
         'pointermove',
         function (e) {
           if (e.pointerType === 'touch') return;
-          const rect = el.getBoundingClientRect();
-          const x = ((e.clientX - rect.left) / Math.max(rect.width, 1)) * 100;
-          const y = ((e.clientY - rect.top) / Math.max(rect.height, 1)) * 100;
-          el.style.setProperty('--mx', x.toFixed(1) + '%');
-          el.style.setProperty('--my', y.toFixed(1) + '%');
+          lastX = e.clientX;
+          lastY = e.clientY;
+          if (pendingRaf) return;
+          pendingRaf = requestAnimationFrame(function () {
+            pendingRaf = 0;
+            const rect = el.getBoundingClientRect();
+            const x = ((lastX - rect.left) / Math.max(rect.width, 1)) * 100;
+            const y = ((lastY - rect.top) / Math.max(rect.height, 1)) * 100;
+            el.style.setProperty('--mx', x.toFixed(1) + '%');
+            el.style.setProperty('--my', y.toFixed(1) + '%');
+          });
         },
         { passive: true }
       );
@@ -79,6 +88,8 @@ document.addEventListener('DOMContentLoaded', function () {
         introCurtain.classList.add('is-done');
       }
       document.body.classList.remove('is-intro-active');
+      document.dispatchEvent(new CustomEvent('arrakis:introDone'));
+      updateCountdown(true);
     }, 980);
     introTimers.push(doneTimer);
   }
@@ -281,6 +292,12 @@ document.addEventListener('DOMContentLoaded', function () {
     currentPage = pageName;
     if (eventId) currentEventId = eventId;
 
+    if (pageName === 'events') {
+      ensureEventsRendered();
+    } else if (pageName === 'home') {
+      updateCountdown(true);
+    }
+
     Object.keys(pageViews).forEach(function (key) {
       const el = pageViews[key];
       if (!el) return;
@@ -404,9 +421,17 @@ document.addEventListener('DOMContentLoaded', function () {
   const eventsGrid = document.getElementById('events-grid');
   const filterButtons = document.querySelectorAll('.filter-pill');
   let activeFilter = 'all';
+  let eventsRendered = false;
+
+  function ensureEventsRendered() {
+    if (!eventsRendered) {
+      renderEvents(activeFilter);
+    }
+  }
 
   function renderEvents(filter) {
     if (!eventsGrid) return;
+    eventsRendered = true;
     const filtered =
       filter === 'all'
         ? data.events
@@ -445,7 +470,16 @@ document.addEventListener('DOMContentLoaded', function () {
     attachGlassTracking(eventsGrid.querySelectorAll('.liquid-glass'));
   }
 
-  renderEvents(activeFilter);
+  // Defer events grid build until after initial cover paint & intro reveal unless already on #events
+  document.addEventListener('arrakis:introDone', function () {
+    if (!eventsRendered) {
+      if (window.requestIdleCallback) {
+        window.requestIdleCallback(ensureEventsRendered, { timeout: 1200 });
+      } else {
+        setTimeout(ensureEventsRendered, 120);
+      }
+    }
+  });
 
   filterButtons.forEach(function (btn) {
     btn.addEventListener('click', function () {
@@ -661,26 +695,29 @@ document.addEventListener('DOMContentLoaded', function () {
   const cdSecs = document.getElementById('cd-secs');
   const targetMs = new Date(data.meta.targetDate).getTime();
 
+  const lastCd = { d: '', h: '', m: '', s: '' };
+
   function pad2(n) {
     return String(Math.max(0, Math.floor(n))).padStart(2, '0');
   }
 
-  function updateCountdown() {
-    const diff = targetMs - Date.now();
-    if (diff <= 0) {
-      if (cdDays) cdDays.textContent = '00';
-      if (cdHours) cdHours.textContent = '00';
-      if (cdMins) cdMins.textContent = '00';
-      if (cdSecs) cdSecs.textContent = '00';
+  function updateCountdown(force) {
+    if (!force && (currentPage !== 'home' || document.body.classList.contains('is-intro-active'))) {
       return;
     }
-    if (cdDays) cdDays.textContent = pad2(diff / (1000 * 60 * 60 * 24));
-    if (cdHours) cdHours.textContent = pad2((diff / (1000 * 60 * 60)) % 24);
-    if (cdMins) cdMins.textContent = pad2((diff / (1000 * 60)) % 60);
-    if (cdSecs) cdSecs.textContent = pad2((diff / 1000) % 60);
+    const diff = targetMs - Date.now();
+    const d = diff <= 0 ? '00' : pad2(diff / (1000 * 60 * 60 * 24));
+    const h = diff <= 0 ? '00' : pad2((diff / (1000 * 60 * 60)) % 24);
+    const m = diff <= 0 ? '00' : pad2((diff / (1000 * 60)) % 60);
+    const s = diff <= 0 ? '00' : pad2((diff / 1000) % 60);
+
+    if (cdDays && lastCd.d !== d) { lastCd.d = d; cdDays.textContent = d; }
+    if (cdHours && lastCd.h !== h) { lastCd.h = h; cdHours.textContent = h; }
+    if (cdMins && lastCd.m !== m) { lastCd.m = m; cdMins.textContent = m; }
+    if (cdSecs && lastCd.s !== s) { lastCd.s = s; cdSecs.textContent = s; }
   }
-  updateCountdown();
-  setInterval(updateCountdown, 1000);
+  updateCountdown(true);
+  setInterval(function () { updateCountdown(false); }, 1000);
 
   const stormToggle = document.getElementById('storm-toggle');
   if (stormToggle) {
