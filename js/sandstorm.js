@@ -29,7 +29,7 @@
 
   let width = window.innerWidth;
   let height = window.innerHeight;
-  let dpr = Math.min(window.devicePixelRatio || 1, isTouchOrMobile ? 1.5 : 2);
+  let dpr = Math.min(window.devicePixelRatio || 1, isTouchOrMobile ? 1 : 2);
 
   // Pointer & Storm Core Physics
   let targetX = width * 0.62;
@@ -43,9 +43,11 @@
   let pointerSpeed = 0;
   let hasPointerMoved = false;
   let enabled = !prefersReducedMotion;
-  let globalOpacity = enabled ? 1 : 0;
+  let globalOpacity = enabled && !isTouchOrMobile ? 1 : 0;
   let animFrameId = null;
   let time = 0;
+  let lastTouchTs = 0;
+  const TOUCH_IDLE_MS = 1400;
 
   // Pre-rendered soft dust puff sprite for buttery 60fps volumetric haze
   const puffCanvas = document.createElement('canvas');
@@ -63,9 +65,9 @@
   }
 
   // Particle Pools (Compact localized storm around cursor; lighter pool on mobile)
-  const GRAIN_COUNT = isTouchOrMobile ? 56 : 92;
-  const PUFF_COUNT = isTouchOrMobile ? 7 : 10;
-  const SPICE_COUNT = isTouchOrMobile ? 9 : 14;
+  const GRAIN_COUNT = isTouchOrMobile ? 42 : 92;
+  const PUFF_COUNT = isTouchOrMobile ? 5 : 10;
+  const SPICE_COUNT = isTouchOrMobile ? 7 : 14;
 
   const grains = [];
   const puffs = [];
@@ -143,10 +145,32 @@
     }
   }
 
+  function isIntroLockedForTouch() {
+    return isTouchOrMobile && document.body && document.body.classList.contains('is-intro-active');
+  }
+
+  function wakeTouchStorm(x, y, pulseSpeed) {
+    if (!enabled || document.hidden || isIntroLockedForTouch()) return;
+    hasPointerMoved = true;
+    targetX = x;
+    targetY = y;
+    if (!animFrameId) {
+      stormX = x;
+      stormY = y;
+      initPools();
+      lastTs = performance.now();
+      animFrameId = window.requestAnimationFrame(frame);
+    }
+    lastTouchTs = performance.now();
+    if (pulseSpeed) {
+      pointerSpeed = Math.min(pointerSpeed + pulseSpeed, 36);
+    }
+  }
+
   function resize() {
     width = window.innerWidth;
     height = window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, width < 768 ? 1.5 : 2);
+    dpr = Math.min(window.devicePixelRatio || 1, isTouchOrMobile || width < 768 ? 1 : 2);
     canvas.width = Math.floor(width * dpr);
     canvas.height = Math.floor(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -161,6 +185,10 @@
       hasPointerMoved = true;
       targetX = e.clientX;
       targetY = e.clientY;
+      if (enabled && !document.hidden && !animFrameId) {
+        lastTs = performance.now();
+        animFrameId = window.requestAnimationFrame(frame);
+      }
     },
     { passive: true }
   );
@@ -169,10 +197,7 @@
     'touchstart',
     function (e) {
       if (e.touches && e.touches.length > 0) {
-        hasPointerMoved = true;
-        targetX = e.touches[0].clientX;
-        targetY = e.touches[0].clientY;
-        pointerSpeed = Math.min(pointerSpeed + 14, 36);
+        wakeTouchStorm(e.touches[0].clientX, e.touches[0].clientY, 14);
       }
     },
     { passive: true }
@@ -182,9 +207,7 @@
     'touchmove',
     function (e) {
       if (e.touches && e.touches.length > 0) {
-        hasPointerMoved = true;
-        targetX = e.touches[0].clientX;
-        targetY = e.touches[0].clientY;
+        wakeTouchStorm(e.touches[0].clientX, e.touches[0].clientY, 0);
       }
     },
     { passive: true }
@@ -199,6 +222,10 @@
       targetY = e.clientY;
       // Subtle micro-gust pulse on click
       pointerSpeed = Math.min(pointerSpeed + 18, 42);
+      if (enabled && !document.hidden && !animFrameId) {
+        lastTs = performance.now();
+        animFrameId = window.requestAnimationFrame(frame);
+      }
     },
     { passive: true }
   );
@@ -210,17 +237,17 @@
     lastTs = now;
     time += dt;
 
-    // Smooth toggle fade
-    const targetOpacity = enabled ? 1 : 0;
-    globalOpacity += (targetOpacity - globalOpacity) * Math.min(1, dt * 8);
+    // On mobile/touch devices, fade cleanly and pause rAF once touch becomes idle
+    const touchActive = !isTouchOrMobile || (now - lastTouchTs < TOUCH_IDLE_MS);
+    const targetOpacity = enabled && touchActive ? 1 : 0;
+    globalOpacity += (targetOpacity - globalOpacity) * Math.min(1, dt * (touchActive ? 10 : 5));
 
     ctx.clearRect(0, 0, width, height);
 
-    if (globalOpacity <= 0.01) {
-      if (!enabled) {
-        animFrameId = null;
-        return;
-      }
+    if (globalOpacity <= 0.01 && (!enabled || !touchActive)) {
+      globalOpacity = 0;
+      animFrameId = null;
+      return;
     }
 
     // Gentle figure-eight idle hover before pointer interaction
@@ -394,12 +421,12 @@
 
   resize();
   initPools();
-  if (enabled && !document.hidden) {
+  if (enabled && !document.hidden && !isTouchOrMobile) {
     animFrameId = window.requestAnimationFrame(frame);
   }
 
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && enabled && !animFrameId) {
+    if (!document.hidden && enabled && !isTouchOrMobile && !animFrameId) {
       lastTs = performance.now();
       animFrameId = window.requestAnimationFrame(frame);
     } else if (document.hidden && animFrameId) {
@@ -414,11 +441,19 @@
     },
     setEnabled: function (val) {
       enabled = Boolean(val);
-      if (enabled && !animFrameId) {
-        lastTs = performance.now();
-        animFrameId = window.requestAnimationFrame(frame);
-      }
-      if (!enabled) {
+      if (enabled) {
+        if (isTouchOrMobile) {
+          wakeTouchStorm(width * 0.5, height * 0.62, 16);
+        } else if (!animFrameId && !document.hidden) {
+          lastTs = performance.now();
+          animFrameId = window.requestAnimationFrame(frame);
+        }
+      } else {
+        if (animFrameId) {
+          window.cancelAnimationFrame(animFrameId);
+          animFrameId = null;
+        }
+        globalOpacity = 0;
         ctx.clearRect(0, 0, width, height);
       }
     }
@@ -443,7 +478,7 @@
       const tw = window.innerWidth;
       const th = window.innerHeight;
       const smallViewport = tw < 768;
-      const tdpr = Math.min(window.devicePixelRatio || 1, smallViewport ? 1.5 : 2);
+      const tdpr = Math.min(window.devicePixelRatio || 1, smallViewport ? 1 : 2);
       transCanvas.width = Math.floor(tw * tdpr);
       transCanvas.height = Math.floor(th * tdpr);
       transCtx.setTransform(tdpr, 0, 0, tdpr, 0, 0);
@@ -451,8 +486,8 @@
       const streaks = [];
       const clouds = [];
       const colorList = [COLORS.gold, COLORS.amber, COLORS.haze, COLORS.rust];
-      const streakCount = smallViewport ? 130 : 220;
-      const cloudCount = smallViewport ? 16 : 26;
+      const streakCount = smallViewport ? 95 : 220;
+      const cloudCount = smallViewport ? 12 : 26;
 
       for (let i = 0; i < streakCount; i++) {
         streaks.push({

@@ -158,18 +158,17 @@ a {
   z-index: 900;
   background-color: var(--obsidian-night);
   overflow: hidden;
+  contain: layout paint size;
+  will-change: opacity;
   cursor: pointer;
   opacity: 1;
-  transform: scale(1);
   transition:
-    opacity 1.35s var(--ease-spring),
-    transform 1.45s var(--ease-smooth),
-    visibility 1.45s linear;
+    opacity 0.95s var(--ease-smooth),
+    visibility 0.95s linear;
 }
 
 .intro-curtain.is-fading {
   opacity: 0;
-  transform: scale(1.035);
   pointer-events: none;
 }
 
@@ -178,6 +177,7 @@ a {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
+  will-change: auto;
 }
 
 .intro-image {
@@ -185,7 +185,18 @@ a {
   height: 100%;
   object-fit: cover;
   object-position: center;
-  image-rendering: high-quality;
+}
+
+/* Suspend heavy behind-the-curtain glass blur until the opening artwork starts fading */
+body.is-intro-active .nav-dock,
+body.is-intro-active .liquid-glass,
+body.is-intro-active .audio-capsule {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+body.is-intro-active .atmo-orb {
+  animation-play-state: paused;
 }
 
 .intro-vignette {
@@ -272,6 +283,7 @@ a {
   pointer-events: none;
   z-index: 0;
   overflow: hidden;
+  contain: layout paint size;
 }
 
 .atmo-backdrop-art {
@@ -451,6 +463,14 @@ a {
     inset 0 -1px 0 rgba(229, 180, 95, 0.14);
   transition: all 0.32s var(--ease-spring);
   cursor: pointer;
+}
+
+/* Prevent nested backdrop-filter double-blur glitches & lag on Android Chromium */
+.liquid-glass .liquid-pill,
+.liquid-glass .section-kicker,
+.nav-dock .liquid-pill {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .liquid-pill:active {
@@ -1643,17 +1663,71 @@ select.glass-input {
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 860px), (hover: none) and (pointer: coarse) {
   :root {
-    --glass-blur: blur(18px) saturate(160%);
-    --glass-blur-heavy: blur(24px) saturate(170%);
+    --glass-blur: blur(11px) saturate(140%);
+    --glass-blur-heavy: blur(14px) saturate(150%);
   }
+  .atmo-grain,
+  .atmo-orb--amber,
+  .atmo-orb--rust {
+    display: none;
+  }
+  .atmo-orb {
+    animation: none;
+    opacity: 0.42;
+  }
+  .atmo-backdrop-art {
+    filter: none;
+  }
+  /* Keep live frosted blur for fixed HUD & Home glass console; pre-tint scrolling subpage cards for 60fps Android scrolling */
+  .event-card.liquid-glass,
+  .detail-shell.liquid-glass,
+  .detail-panel {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: linear-gradient(
+      148deg,
+      rgba(255, 245, 232, 0.10) 0%,
+      rgba(72, 44, 70, 0.44) 42%,
+      rgba(22, 13, 25, 0.88) 100%
+    );
+  }
+  .page-view {
+    transform: none;
+    transition: opacity 0.38s var(--ease-smooth);
+  }
+  .reg-modal-backdrop {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(12, 7, 15, 0.84);
+  }
+  .reg-modal-panel {
+    filter: none;
+  }
+  .reg-modal-backdrop.is-open .reg-modal-panel {
+    animation: sandstormPopupMobileIn 0.48s var(--ease-spring) forwards;
+  }
+}
+
+@keyframes sandstormPopupMobileIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(28px, 12px, 0) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@media (max-width: 860px) {
   .nav-edition-badge {
     display: none;
   }
   .hero-stage {
     padding: calc(84px + env(safe-area-inset-top)) 0 calc(92px + env(safe-area-inset-bottom));
-    align-items: center;
+    align-items: flex-end;
   }
   .hero-glass-console {
     grid-template-columns: 1fr;
@@ -1674,18 +1748,80 @@ select.glass-input {
   }
 }
 
+/* Dedicated Mobile Portrait Ratio Framing for Cover Page & First Page */
+@media (max-width: 768px) and (orientation: portrait) {
+  .intro-curtain {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background:
+      radial-gradient(115% 42% at 50% 18%, rgba(82, 52, 80, 0.62) 0%, transparent 72%),
+      radial-gradient(95% 36% at 50% 78%, rgba(180, 88, 54, 0.28) 0%, transparent 70%),
+      linear-gradient(180deg, #1B1220 0%, #342139 36%, #241726 70%, #150D17 100%);
+  }
+  .intro-image {
+    width: 100%;
+    height: clamp(235px, 44dvh, 410px);
+    object-fit: cover;
+    object-position: 50% 44%;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 11%, #000 84%, transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0%, #000 11%, #000 84%, transparent 100%);
+  }
+  .intro-vignette {
+    background: linear-gradient(
+      180deg,
+      rgba(27, 18, 32, 0.42) 0%,
+      transparent 22%,
+      transparent 72%,
+      rgba(21, 13, 23, 0.86) 100%
+    );
+  }
+  .atmo-backdrop-art {
+    top: calc(52px + env(safe-area-inset-top));
+    bottom: auto;
+    left: 0;
+    width: 100%;
+    height: clamp(220px, 40dvh, 360px);
+    object-fit: cover;
+    object-position: 50% 44%;
+    opacity: 0.84;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 12%, #000 74%, transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0%, #000 12%, #000 74%, transparent 100%);
+  }
+  .hero-stage {
+    align-items: flex-end;
+    padding-top: clamp(225px, 37dvh, 330px);
+    padding-bottom: calc(82px + env(safe-area-inset-bottom));
+  }
+  .hero-glass-console {
+    padding: 20px 16px;
+    gap: 15px;
+    border-radius: 26px;
+    background: linear-gradient(
+      152deg,
+      rgba(255, 245, 232, 0.11) 0%,
+      rgba(82, 52, 80, 0.36) 38%,
+      rgba(24, 15, 27, 0.82) 100%
+    );
+  }
+  .hero-console-left {
+    gap: 10px;
+  }
+  .hero-console-right {
+    gap: 9px;
+  }
+}
+
 @media (max-width: 640px) {
   :root {
-    --glass-blur: blur(15px) saturate(150%);
-    --glass-blur-heavy: blur(20px) saturate(160%);
+    --glass-blur: blur(10px) saturate(135%);
+    --glass-blur-heavy: blur(12px) saturate(142%);
     --radius-card: 24px;
     --radius-lg: 28px;
   }
   .container {
     padding: 0 16px;
-  }
-  .atmo-orb {
-    animation: none;
   }
   .nav-dock {
     padding: 7px 8px 7px 14px;
@@ -1715,26 +1851,22 @@ select.glass-input {
     font-size: 0.72rem;
     white-space: normal;
   }
-  .hero-glass-console {
-    padding: 22px 18px;
-    gap: 18px;
-  }
   .hero-eyebrow {
     font-size: 0.66rem;
     letter-spacing: 0.14em;
     padding: 6px 12px;
   }
   .hero-title {
-    font-size: clamp(2rem, 11vw, 2.75rem);
+    font-size: clamp(1.95rem, 10.5vw, 2.65rem);
     letter-spacing: 0.13em;
   }
   .hero-presented {
-    font-size: 0.72rem;
-    letter-spacing: 0.12em;
+    font-size: 0.71rem;
+    letter-spacing: 0.11em;
     margin-top: -2px;
   }
   .hero-tagline {
-    font-size: 0.92rem;
+    font-size: 0.9rem;
   }
   .hero-actions {
     gap: 10px;

@@ -78,7 +78,8 @@ document.addEventListener('DOMContentLoaded', function () {
       if (introCurtain) {
         introCurtain.classList.add('is-done');
       }
-    }, 1350);
+      document.body.classList.remove('is-intro-active');
+    }, 980);
     introTimers.push(doneTimer);
   }
 
@@ -153,6 +154,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!introCurtain) return;
     clearIntroTimers();
     introState = 'showing';
+    document.body.classList.add('is-intro-active');
 
     const activePage = document.querySelector('.page-view.is-active');
     if (activePage) activePage.classList.remove('is-revealed');
