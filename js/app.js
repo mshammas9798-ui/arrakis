@@ -417,52 +417,26 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 
-  // ---------- 4. Events List Rendering & Filtering ----------
+  // ---------- 4. Events List Rendering (Cylindrical Event Name Pills) ----------
   const eventsGrid = document.getElementById('events-grid');
-  const filterButtons = document.querySelectorAll('.filter-pill');
-  let activeFilter = 'all';
   let eventsRendered = false;
 
   function ensureEventsRendered() {
     if (!eventsRendered) {
-      renderEvents(activeFilter);
+      renderEvents();
     }
   }
 
-  function renderEvents(filter) {
+  function renderEvents() {
     if (!eventsGrid) return;
     eventsRendered = true;
-    const filtered =
-      filter === 'all'
-        ? data.events
-        : data.events.filter(function (ev) {
-            return ev.category === filter;
-          });
 
-    eventsGrid.innerHTML = filtered
+    eventsGrid.innerHTML = data.events
       .map(function (ev) {
-        const flagshipClass = ev.flagship && filter === 'all' ? 'event-card--flagship' : '';
-        const badgeClass = ev.flagship ? 'event-badge event-badge--flagship' : 'event-badge';
-        const badgeText = ev.flagship ? 'Flagship • Individual' : ev.teamSize;
         return `
-          <article class="liquid-glass liquid-glass--interactive event-card ${flagshipClass}" data-event-id="${ev.id}" tabindex="0" role="button" aria-label="Open rules and registration for ${ev.title}">
-            <div>
-              <div class="event-top">
-                <span class="${badgeClass}">${badgeText}</span>
-                <span class="event-code">${ev.code}</span>
-              </div>
-              <h3 class="event-title" style="margin-top:18px;">${ev.title}</h3>
-              <div class="event-domain">${ev.domain}</div>
-              <p class="event-desc">${ev.summary}</p>
-            </div>
-            <div class="event-footer">
-              <div class="event-meta">
-                <span>Fee: <strong>${ev.fee}</strong></span>
-                <span>Rules: <strong>${ev.rules.length}</strong></span>
-              </div>
-              <span class="liquid-pill event-open-btn">View Rules</span>
-            </div>
-          </article>
+          <button type="button" class="liquid-glass liquid-glass--interactive event-cylinder" data-event-id="${ev.id}" aria-label="Open ${ev.title} details and registration">
+            <span class="event-cylinder-name">${ev.title}</span>
+          </button>
         `;
       })
       .join('');
@@ -479,18 +453,6 @@ document.addEventListener('DOMContentLoaded', function () {
         setTimeout(ensureEventsRendered, 120);
       }
     }
-  });
-
-  filterButtons.forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      activeFilter = btn.getAttribute('data-filter') || 'all';
-      filterButtons.forEach(function (b) {
-        const isTarget = b === btn;
-        b.classList.toggle('is-active', isTarget);
-        b.setAttribute('aria-selected', String(isTarget));
-      });
-      renderEvents(activeFilter);
-    });
   });
 
   if (eventsGrid) {

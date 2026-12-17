@@ -642,18 +642,26 @@
           transCtx.drawImage(puffCanvas, c.x - c.size * 0.5, c.y - c.size * 0.5, c.size, c.size);
         }
 
-        // Fast wind-whipped sand streaks
-        transCtx.lineCap = 'round';
+        // Fast wind-whipped sand streaks (batched by palette color for 60fps mobile transitions)
+        const tBuckets = [[], [], [], []];
         for (let i = 0; i < streaks.length; i++) {
           const s = streaks[i];
           s.x += s.vx * dt;
           s.y += s.vy * dt;
-          transCtx.globalAlpha = Math.min(1, envelope * 1.35) * s.alpha;
-          transCtx.strokeStyle = `rgb(${s.color})`;
-          transCtx.lineWidth = s.size;
+          tBuckets[i % 4].push(s.x, s.y, s.x - direction * s.len, s.y - (s.vy * 0.04));
+        }
+        transCtx.lineCap = 'round';
+        transCtx.lineWidth = 1.65;
+        transCtx.globalAlpha = Math.min(1, envelope * 0.92);
+        for (let b = 0; b < 4; b++) {
+          const segs = tBuckets[b];
+          if (!segs.length) continue;
+          transCtx.strokeStyle = `rgb(${colorList[b]})`;
           transCtx.beginPath();
-          transCtx.moveTo(s.x, s.y);
-          transCtx.lineTo(s.x - direction * s.len, s.y - (s.vy * 0.04));
+          for (let j = 0; j < segs.length; j += 4) {
+            transCtx.moveTo(segs[j], segs[j + 1]);
+            transCtx.lineTo(segs[j + 2], segs[j + 3]);
+          }
           transCtx.stroke();
         }
 
@@ -728,7 +736,7 @@
 
       const start = performance.now();
       let prev = start;
-      const duration = 920;
+      const duration = 820;
 
       function step(now) {
         const elapsed = now - start;
@@ -747,7 +755,8 @@
           modalStormCtx.drawImage(puffCanvas, c.x - c.size * 0.5, c.y - c.size * 0.5, c.size, c.size);
         }
 
-        modalStormCtx.lineCap = 'round';
+        // Batched storm wind swirl grains matching shaky modal arrival
+        const mBuckets = [[], [], [], []];
         for (let i = 0; i < swirlGrains.length; i++) {
           const g = swirlGrains[i];
           const oldX = cx + Math.cos(g.angle) * g.radius;
@@ -756,13 +765,21 @@
           g.radius += g.radialVel * dt;
           const newX = cx + Math.cos(g.angle) * g.radius;
           const newY = cy + Math.sin(g.angle) * g.radius * 0.82;
+          mBuckets[i % 4].push(oldX, oldY, newX, newY);
+        }
 
-          modalStormCtx.globalAlpha = fade * g.alpha;
-          modalStormCtx.strokeStyle = `rgb(${g.color})`;
-          modalStormCtx.lineWidth = g.size;
+        modalStormCtx.lineCap = 'round';
+        modalStormCtx.lineWidth = 1.6;
+        modalStormCtx.globalAlpha = fade * 0.78;
+        for (let b = 0; b < 4; b++) {
+          const segs = mBuckets[b];
+          if (!segs.length) continue;
+          modalStormCtx.strokeStyle = `rgb(${colorList[b]})`;
           modalStormCtx.beginPath();
-          modalStormCtx.moveTo(oldX, oldY);
-          modalStormCtx.lineTo(newX, newY);
+          for (let j = 0; j < segs.length; j += 4) {
+            modalStormCtx.moveTo(segs[j], segs[j + 1]);
+            modalStormCtx.lineTo(segs[j + 2], segs[j + 3]);
+          }
           modalStormCtx.stroke();
         }
 
