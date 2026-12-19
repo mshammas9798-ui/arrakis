@@ -131,7 +131,8 @@ a {
   width: 100%;
   max-width: var(--container-max);
   margin: 0 auto;
-  padding: 0 24px;
+  padding-left: 24px;
+  padding-right: 24px;
 }
 
 /* ---------- Mouse/Touch Sandstorm Canvas ---------- */
@@ -830,16 +831,18 @@ body.is-audio-playing .audio-eq span:nth-child(4) { animation-delay: 0.12s; }
 }
 
 .hero-layout {
+  width: 100%;
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   justify-items: center;
-  gap: 28px;
+  gap: 24px;
   max-width: 440px;
 }
 
 .hero-main {
   width: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -868,9 +871,11 @@ body.is-audio-playing .audio-eq span:nth-child(4) { animation-delay: 0.12s; }
 
 .hero-title {
   font-family: var(--font-display);
-  font-size: clamp(2.55rem, 13vw, 4.75rem);
+  font-size: clamp(1.85rem, 8.8vw, 4.75rem);
   line-height: 1.04;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
+  padding-left: 0.12em;
+  max-width: 100%;
   text-transform: uppercase;
 }
 
@@ -892,10 +897,10 @@ body.is-audio-playing .audio-eq span:nth-child(4) { animation-delay: 0.12s; }
 .hero-cta-gold {
   margin-top: 10px;
   width: 100%;
-  max-width: 360px;
+  max-width: 100%;
   min-height: 54px;
-  padding: 15px 30px;
-  font-size: 0.92rem;
+  padding: 15px 28px;
+  font-size: clamp(0.82rem, 3.6vw, 0.92rem);
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -906,6 +911,7 @@ body.is-audio-playing .audio-eq span:nth-child(4) { animation-delay: 0.12s; }
 
 .hero-data {
   width: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -914,11 +920,12 @@ body.is-audio-playing .audio-eq span:nth-child(4) { animation-delay: 0.12s; }
 /* Single Frosted Glass Countdown Panel */
 .countdown-panel {
   width: 100%;
-  padding: 18px 18px 20px;
+  padding: 18px 14px 20px;
   border-radius: var(--radius-card);
   display: flex;
   flex-direction: column;
   align-items: center;
+  text-align: center;
   gap: 10px;
   contain: layout style;
 }
@@ -927,55 +934,64 @@ body.is-audio-playing .audio-eq span:nth-child(4) { animation-delay: 0.12s; }
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.22em;
+  padding-left: 0.22em;
   text-transform: uppercase;
   color: var(--text-secondary);
 }
 
 .countdown-row {
   width: 100%;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  gap: clamp(6px, 2.2vw, 14px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  justify-items: center;
+  column-gap: clamp(2px, 1vw, 8px);
 }
 
 .countdown-group {
+  width: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
+  text-align: center;
   gap: 4px;
-  min-width: 52px;
 }
 
 .countdown-value {
   font-variant-numeric: tabular-nums;
-  font-size: clamp(1.42rem, 5.8vw, 1.95rem);
+  font-size: clamp(1.38rem, 5.5vw, 1.95rem);
   font-weight: 700;
   line-height: 1.1;
   color: var(--text-primary);
   letter-spacing: 0.02em;
+  white-space: nowrap;
+  text-align: center;
 }
 
 .cd-unit {
-  font-size: 0.78em;
+  font-size: 0.76em;
   font-weight: 500;
   color: var(--champagne-gold);
   margin-left: 1px;
 }
 
 .cd-colon {
-  font-size: clamp(1.25rem, 4.8vw, 1.7rem);
+  font-size: clamp(1.2rem, 4.5vw, 1.65rem);
   font-weight: 600;
-  line-height: 1.15;
+  line-height: 1.1;
   color: rgba(228, 201, 146, 0.56);
+  text-align: center;
 }
 
 .countdown-label {
   font-size: 0.64rem;
   font-weight: 500;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
+  padding-left: 0.14em;
   text-transform: uppercase;
   color: var(--text-muted);
+  text-align: center;
 }
 
 /* 2x2 Frosted Stat Grid */
@@ -1061,8 +1077,8 @@ body[data-page="detail"] .nav-wrapper {
 /* ---------- Page 2: Events List (Modern Textured Desert Glass Cards) ---------- */
 .events-page-container {
   max-width: 560px;
-  padding-top: max(18px, calc(12px + env(safe-area-inset-top)));
-  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  padding-top: max(18px, calc(14px + env(safe-area-inset-top)));
+  padding-bottom: calc(120px + env(safe-area-inset-bottom));
 }
 
 .events-topbar {
@@ -1341,8 +1357,8 @@ body[data-page="detail"] .nav-wrapper {
 /* ---------- Page 3: Event Details Page (Mockup Concept 03 Match) ---------- */
 .detail-page-container {
   max-width: 600px;
-  padding-top: max(16px, calc(12px + env(safe-area-inset-top)));
-  padding-bottom: calc(104px + env(safe-area-inset-bottom));
+  padding-top: max(18px, calc(14px + env(safe-area-inset-top)));
+  padding-bottom: calc(132px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -1955,7 +1971,8 @@ select.glass-input {
     --glass-blur-heavy: blur(12px) saturate(140%);
   }
   .container {
-    padding: 0 20px;
+    padding-left: max(18px, env(safe-area-inset-left));
+    padding-right: max(18px, env(safe-area-inset-right));
   }
   .nav-edition-badge {
     display: none;
@@ -2049,7 +2066,8 @@ select.glass-input {
 /* ---------- Laptop / Standard Widescreen Ratio (1025px – 1679px, 16:9 / 16:10) ---------- */
 @media (min-width: 1025px) {
   .container {
-    padding: 0 36px;
+    padding-left: 36px;
+    padding-right: 36px;
   }
   .nav-edition-badge {
     display: block;
@@ -2070,6 +2088,7 @@ select.glass-input {
   }
   .hero-title {
     font-size: clamp(3.3rem, 5.2vw, 4.9rem);
+    padding-left: 0;
   }
   .hero-cta-gold {
     width: auto;
