@@ -115,6 +115,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const isPlaying = !audioEl.paused && !isMuted;
 
     if (audioCapsule) audioCapsule.classList.toggle('is-playing', isPlaying);
+    document.body.classList.toggle('is-audio-playing', isPlaying);
     if (iconVol) iconVol.style.display = isMuted ? 'none' : 'block';
     if (iconMuted) iconMuted.style.display = isMuted ? 'block' : 'none';
 
@@ -187,8 +188,47 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
+  const navMenuBtn = document.getElementById('nav-menu-btn');
+  const navDrawer = document.getElementById('nav-drawer');
+  const drawerHomeBtn = document.getElementById('drawer-home-btn');
+  const drawerEventsBtn = document.getElementById('drawer-events-btn');
+  const stormStateLabel = document.getElementById('storm-state-label');
+
+  function setDrawerOpen(open) {
+    if (!navDrawer || !navMenuBtn) return;
+    navDrawer.classList.toggle('is-open', open);
+    navDrawer.setAttribute('aria-hidden', String(!open));
+    navMenuBtn.setAttribute('aria-expanded', String(open));
+  }
+
+  if (navMenuBtn && navDrawer) {
+    navMenuBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      setDrawerOpen(!navDrawer.classList.contains('is-open'));
+    });
+
+    document.addEventListener('click', function (e) {
+      if (
+        navDrawer.classList.contains('is-open') &&
+        !navDrawer.contains(e.target) &&
+        !navMenuBtn.contains(e.target)
+      ) {
+        setDrawerOpen(false);
+      }
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && navDrawer.classList.contains('is-open')) {
+        setDrawerOpen(false);
+      }
+    });
+  }
+
   if (replayIntroBtn) {
-    replayIntroBtn.addEventListener('click', startIntroSequence);
+    replayIntroBtn.addEventListener('click', function () {
+      setDrawerOpen(false);
+      startIntroSequence();
+    });
   }
 
   ['pointerdown', 'touchstart', 'keydown'].forEach(function (evtName) {
@@ -238,14 +278,27 @@ document.addEventListener('DOMContentLoaded', function () {
   const navBrandLink = document.getElementById('nav-brand-link');
   const navPageLabel = document.getElementById('nav-page-label');
   const heroEventsBtn = document.getElementById('hero-events-btn');
+  const eventsBackBtn = document.getElementById('events-back-btn');
+  const eventsSearchInput = document.getElementById('events-search');
+  const eventsSearchFocusBtn = document.getElementById('events-search-focus-btn');
+  const eventsEmptyMsg = document.getElementById('events-empty-msg');
+  const bnavHome = document.getElementById('bnav-home');
+  const bnavEvents = document.getElementById('bnav-events');
+  const bnavRegister = document.getElementById('bnav-register');
   const detailBackBtn = document.getElementById('detail-back-btn');
-  const detailQuickRegBtn = document.getElementById('detail-quick-reg-btn');
+  const detailShareBtn = document.getElementById('detail-share-btn');
   const detailRegisterBtn = document.getElementById('detail-register-btn');
-  const detailRegisterBottomBtn = document.getElementById('detail-register-bottom-btn');
+  const detailStickyFee = document.getElementById('detail-sticky-fee');
+  const detailRulesToggle = document.getElementById('detail-rules-toggle');
+  const detailRulesMoreBtn = document.getElementById('detail-rules-more-btn');
+  const detailRulesList = document.getElementById('detail-rules');
 
   let currentPage = 'home';
   let currentEventId = data.events[0].id;
   let suppressHashRouting = false;
+  let activeFilter = 'all';
+  let searchQuery = '';
+  let rulesExpanded = false;
 
   function findEvent(id) {
     return (
@@ -255,10 +308,46 @@ document.addEventListener('DOMContentLoaded', function () {
     );
   }
 
+  function formatCategoryLabel(ev) {
+    if (ev.flagship) return '★ Flagship';
+    if (ev.category === 'management') return 'Management';
+    if (ev.category === 'campus') return 'Campus';
+    if (ev.category === 'sports') return 'Sports';
+    return ev.code;
+  }
+
+  function renderDetailRules(ev) {
+    if (!detailRulesList) return;
+    const total = ev.rules.length;
+    const PREVIEW_COUNT = 3;
+    const visibleRules = rulesExpanded ? ev.rules : ev.rules.slice(0, PREVIEW_COUNT);
+    detailRulesList.innerHTML = visibleRules
+      .map(function (r, idx) {
+        return '<li><span class="rule-num">' + (idx + 1) + '.</span><span>' + r + '</span></li>';
+      })
+      .join('');
+
+    if (detailRulesToggle) {
+      detailRulesToggle.setAttribute('aria-expanded', String(rulesExpanded));
+      detailRulesToggle.classList.toggle('is-expanded', rulesExpanded);
+    }
+
+    if (detailRulesMoreBtn) {
+      if (total > PREVIEW_COUNT) {
+        detailRulesMoreBtn.style.display = 'inline-flex';
+        detailRulesMoreBtn.textContent = rulesExpanded
+          ? 'Show less'
+          : '+ ' + (total - PREVIEW_COUNT) + ' more rules ⌄';
+      } else {
+        detailRulesMoreBtn.style.display = 'none';
+      }
+    }
+  }
+
   function populateDetailPage(ev) {
     currentEventId = ev.id;
-    document.getElementById('detail-code').textContent =
-      ev.code + ' • ' + (ev.flagship ? 'FLAGSHIP' : ev.teamSize.toUpperCase());
+    rulesExpanded = false;
+    document.getElementById('detail-code').textContent = formatCategoryLabel(ev);
     document.getElementById('detail-title').textContent = ev.title;
     document.getElementById('detail-domain').textContent = ev.domain;
     document.getElementById('detail-summary').textContent = ev.summary;
@@ -266,31 +355,31 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('detail-fee').textContent = ev.fee;
     document.getElementById('detail-mode').textContent = ev.registrationMode;
     document.getElementById('detail-eligibility').textContent = ev.eligibility;
-
-    const highlightsWrap = document.getElementById('detail-highlights');
-    if (highlightsWrap && ev.highlights) {
-      highlightsWrap.innerHTML = ev.highlights
-        .map(function (item) {
-          return '<span class="highlight-chip">' + item + '</span>';
-        })
-        .join('');
-    }
+    if (detailStickyFee) detailStickyFee.textContent = ev.fee;
 
     const rulesCount = document.getElementById('detail-rules-count');
     if (rulesCount) {
-      rulesCount.textContent = ev.rules.length + ' Guidelines';
+      rulesCount.textContent = 'Rules & Guidelines (' + ev.rules.length + ')';
     }
+    renderDetailRules(ev);
+  }
 
-    document.getElementById('detail-rules').innerHTML = ev.rules
-      .map(function (r) {
-        return '<li><span>' + r + '</span></li>';
-      })
-      .join('');
+  function toggleDetailRules() {
+    rulesExpanded = !rulesExpanded;
+    renderDetailRules(findEvent(currentEventId));
+  }
+
+  if (detailRulesToggle) {
+    detailRulesToggle.addEventListener('click', toggleDetailRules);
+  }
+  if (detailRulesMoreBtn) {
+    detailRulesMoreBtn.addEventListener('click', toggleDetailRules);
   }
 
   function applyPageState(pageName, eventId) {
     currentPage = pageName;
     if (eventId) currentEventId = eventId;
+    document.body.setAttribute('data-page', pageName);
 
     if (pageName === 'events') {
       ensureEventsRendered();
@@ -315,6 +404,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (pageName === 'detail') {
       populateDetailPage(findEvent(currentEventId));
+    }
+
+    if (navDrawer && navDrawer.classList.contains('is-open')) {
+      setDrawerOpen(false);
     }
 
     if (navBackHome) {
@@ -386,6 +479,36 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
+  if (eventsBackBtn) {
+    eventsBackBtn.addEventListener('click', function () {
+      navigateWithStorm('home', { storm: true, dir: 'back' });
+    });
+  }
+
+  if (eventsSearchFocusBtn && eventsSearchInput) {
+    eventsSearchFocusBtn.addEventListener('click', function () {
+      eventsSearchInput.focus();
+    });
+  }
+
+  if (bnavHome) {
+    bnavHome.addEventListener('click', function () {
+      navigateWithStorm('home', { storm: true, dir: 'back' });
+    });
+  }
+
+  if (bnavEvents) {
+    bnavEvents.addEventListener('click', function () {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+
+  if (bnavRegister) {
+    bnavRegister.addEventListener('click', function () {
+      openRegisterModal(currentEventId);
+    });
+  }
+
   if (navBackHome) {
     navBackHome.addEventListener('click', function () {
       closeRegisterModal();
@@ -410,15 +533,35 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  [detailQuickRegBtn, detailRegisterBtn, detailRegisterBottomBtn].forEach(function (btn) {
-    if (!btn) return;
-    btn.addEventListener('click', function () {
+  if (detailShareBtn) {
+    detailShareBtn.addEventListener('click', function () {
+      const ev = findEvent(currentEventId);
+      const shareUrl = window.location.href;
+      if (navigator.share) {
+        navigator.share({
+          title: 'ARRAKIS — ' + ev.title,
+          text: ev.title + ' • ' + ev.domain,
+          url: shareUrl
+        }).catch(function () {});
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareUrl).catch(function () {});
+        detailShareBtn.classList.add('is-copied');
+        setTimeout(function () {
+          detailShareBtn.classList.remove('is-copied');
+        }, 1200);
+      }
+    });
+  }
+
+  if (detailRegisterBtn) {
+    detailRegisterBtn.addEventListener('click', function () {
       openRegisterModal(currentEventId);
     });
-  });
+  }
 
-  // ---------- 4. Events List Rendering (Cylindrical Event Name Pills) ----------
+  // ---------- 4. Events List Rendering (Glass Cards + Live Search + Category Chips) ----------
   const eventsGrid = document.getElementById('events-grid');
+  const filterChips = document.querySelectorAll('.events-chip');
   let eventsRendered = false;
 
   function ensureEventsRendered() {
@@ -430,18 +573,90 @@ document.addEventListener('DOMContentLoaded', function () {
   function renderEvents() {
     if (!eventsGrid) return;
     eventsRendered = true;
+    const q = searchQuery.trim().toLowerCase();
 
-    eventsGrid.innerHTML = data.events
+    const filtered = data.events.filter(function (ev) {
+      const catMatch = activeFilter === 'all' || ev.category === activeFilter;
+      if (!catMatch) return false;
+      if (!q) return true;
+      return (
+        ev.title.toLowerCase().indexOf(q) !== -1 ||
+        ev.domain.toLowerCase().indexOf(q) !== -1 ||
+        ev.category.toLowerCase().indexOf(q) !== -1 ||
+        ev.teamSize.toLowerCase().indexOf(q) !== -1
+      );
+    });
+
+    if (eventsEmptyMsg) {
+      eventsEmptyMsg.style.display = filtered.length ? 'none' : 'block';
+    }
+
+    eventsGrid.innerHTML = filtered
       .map(function (ev) {
+        const flagshipCls = ev.flagship ? ' event-card-v2--flagship' : '';
+        const catTag = ev.category.toUpperCase() + ' • ' + ev.teamSize.toUpperCase();
+        const medalIcon = ev.flagship
+          ? `<span class="ev-card-medal" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="9" r="6" fill="url(#goldMedal)" stroke="#F6E4BA" stroke-width="1"/>
+                <path d="M9 14l-1.5 7L12 18.5 16.5 21 15 14" fill="#CFA96E" stroke="#E4C992" stroke-width="0.6"/>
+                <path d="M12 6.2l.85 1.72 1.9.28-1.37 1.34.32 1.9L12 10.54l-1.7.9.32-1.9-1.37-1.34 1.9-.28z" fill="#17120D"/>
+                <defs>
+                  <linearGradient id="goldMedal" x1="6" y1="3" x2="18" y2="15" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#F6E4BA"/>
+                    <stop offset="1" stop-color="#B99155"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+            </span>`
+          : '';
+
         return `
-          <button type="button" class="liquid-glass liquid-glass--interactive event-cylinder" data-event-id="${ev.id}" aria-label="Open ${ev.title} details and registration">
-            <span class="event-cylinder-name">${ev.title}</span>
+          <button type="button" class="liquid-glass liquid-glass--interactive event-card-v2${flagshipCls}" data-event-id="${ev.id}" aria-label="Open ${ev.title} details and registration">
+            <div class="ev-card-top">
+              <div class="ev-card-headings">
+                <h3 class="ev-card-title">${ev.title}</h3>
+                <p class="ev-card-domain">${ev.domain}</p>
+              </div>
+              ${medalIcon}
+            </div>
+            <span class="ev-card-badge">${catTag}</span>
+            <div class="ev-card-bottom">
+              <span class="ev-card-fee">${ev.fee}</span>
+              <svg class="ev-card-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14"/>
+                <path d="M13 6l6 6-6 6"/>
+              </svg>
+            </div>
           </button>
         `;
       })
       .join('');
 
     attachGlassTracking(eventsGrid.querySelectorAll('.liquid-glass'));
+  }
+
+  filterChips.forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      activeFilter = chip.getAttribute('data-filter') || 'all';
+      filterChips.forEach(function (c) {
+        const active = c === chip;
+        c.classList.toggle('is-active', active);
+        c.setAttribute('aria-selected', String(active));
+      });
+      renderEvents();
+    });
+  });
+
+  if (eventsSearchInput) {
+    let searchTimer = 0;
+    eventsSearchInput.addEventListener('input', function () {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(function () {
+        searchQuery = eventsSearchInput.value || '';
+        renderEvents();
+      }, 90);
+    });
   }
 
   // Defer events grid build until after initial cover paint & intro reveal unless already on #events
@@ -493,6 +708,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const regYear = document.getElementById('reg-year');
   const regAdmission = document.getElementById('reg-admission');
   const regPhone = document.getElementById('reg-phone');
+  const regAgree = document.getElementById('reg-agree');
   const regForm = document.getElementById('register-form');
 
   const regConfirmBox = document.getElementById('reg-confirm-box');
@@ -524,17 +740,20 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     syncModalEventFields();
     if (regConfirmBox) regConfirmBox.style.display = 'none';
+    if (regAgree) regAgree.checked = false;
 
-    // Restart sandstorm entrance animation cleanly
+    // Restart sandstorm entrance animation cleanly without synchronous reflow
     if (regModalPanel) {
       regModalPanel.style.animation = 'none';
-      void regModalPanel.offsetWidth;
-      regModalPanel.style.animation = '';
     }
-
     registerModal.classList.add('is-open');
     registerModal.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
+    if (regModalPanel) {
+      requestAnimationFrame(function () {
+        regModalPanel.style.animation = '';
+      });
+    }
 
     if (window.DuneModalStorm) {
       window.DuneModalStorm.burst();
@@ -582,6 +801,10 @@ document.addEventListener('DOMContentLoaded', function () {
   if (regForm) {
     regForm.addEventListener('submit', function (e) {
       e.preventDefault();
+      if (regAgree && !regAgree.checked) {
+        regAgree.focus();
+        return;
+      }
       const ev = findEvent(regTrial ? regTrial.value : currentEventId);
       const code = generatePassCode(ev.code);
       const nameVal = regName ? regName.value.trim() : '';
@@ -601,6 +824,7 @@ document.addEventListener('DOMContentLoaded', function () {
         '*Year:* ' + yearVal,
         '*Admission Number:* ' + admissionVal,
         '*Phone No:* ' + phoneVal,
+        '*Terms & Guidelines:* Agreed',
         '*Pass Ref:* ' + code
       ];
 
@@ -664,7 +888,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function updateCountdown(force) {
-    if (!force && (currentPage !== 'home' || document.body.classList.contains('is-intro-active'))) {
+    if (document.hidden || (!force && (currentPage !== 'home' || document.body.classList.contains('is-intro-active')))) {
       return;
     }
     const diff = targetMs - Date.now();
@@ -681,11 +905,32 @@ document.addEventListener('DOMContentLoaded', function () {
   updateCountdown(true);
   setInterval(function () { updateCountdown(false); }, 1000);
 
+  if (drawerHomeBtn) {
+    drawerHomeBtn.addEventListener('click', function () {
+      setDrawerOpen(false);
+      closeRegisterModal();
+      if (currentPage !== 'home') {
+        navigateWithStorm('home', { storm: true, dir: 'back' });
+      }
+    });
+  }
+
+  if (drawerEventsBtn) {
+    drawerEventsBtn.addEventListener('click', function () {
+      setDrawerOpen(false);
+      closeRegisterModal();
+      if (currentPage !== 'events') {
+        navigateWithStorm('events', { storm: true, dir: 'forward' });
+      }
+    });
+  }
+
   const stormToggle = document.getElementById('storm-toggle');
   if (stormToggle) {
     const initialOn = window.DuneSandstorm ? window.DuneSandstorm.isEnabled() : true;
     stormToggle.classList.toggle('is-off', !initialOn);
     stormToggle.setAttribute('aria-pressed', String(initialOn));
+    if (stormStateLabel) stormStateLabel.textContent = initialOn ? 'On' : 'Off';
 
     stormToggle.addEventListener('click', function () {
       if (!window.DuneSandstorm) return;
@@ -693,6 +938,7 @@ document.addEventListener('DOMContentLoaded', function () {
       window.DuneSandstorm.setEnabled(next);
       stormToggle.classList.toggle('is-off', !next);
       stormToggle.setAttribute('aria-pressed', String(next));
+      if (stormStateLabel) stormStateLabel.textContent = next ? 'On' : 'Off';
     });
   }
 

@@ -14,13 +14,13 @@
   const prefersReducedMotion =
     window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Palette RGB tuples matching Photo 1 exactly
+  // Palette RGB tuples matching Futuristic Desert theme (Champagne Gold / Smoked Bronze / Warm Sand)
   const COLORS = {
-    gold: '229, 180, 95',     // #E5B45F Desert Gold
-    amber: '222, 148, 91',    // #DE945B Sandstorm Amber
-    rust: '180, 88, 54',      // #B45836 Terracotta Rust
-    haze: '216, 178, 152',    // #D8B298 Desert Dusk Haze
-    violet: '82, 52, 80'      // #523450 Storm Violet
+    gold: '232, 205, 154',    // #E8CD9A Champagne Gold
+    amber: '207, 169, 110',   // #CFA96E Warm Desert Gold
+    rust: '150, 112, 68',     // #967044 Smoked Bronze
+    haze: '217, 197, 167',    // #D9C5A7 Desert Sand Haze
+    violet: '61, 49, 37'      // #3D3125 Umber Shadow
   };
 
   const isTouchOrMobile =
@@ -47,7 +47,9 @@
   let animFrameId = null;
   let time = 0;
   let lastTouchTs = 0;
+  let lastPointerTs = 0;
   const TOUCH_IDLE_MS = 1400;
+  const DESKTOP_IDLE_MS = 2600;
   let dirtyBox = null;
 
   // Pre-rendered radial aura sprite (avoids allocating createRadialGradient 60fps)
@@ -60,7 +62,7 @@
     aGrad.addColorStop(0, `rgba(${COLORS.gold}, 0.14)`);
     aGrad.addColorStop(0.45, `rgba(${COLORS.amber}, 0.085)`);
     aGrad.addColorStop(0.8, `rgba(${COLORS.violet}, 0.03)`);
-    aGrad.addColorStop(1, 'rgba(33, 22, 34, 0)');
+    aGrad.addColorStop(1, 'rgba(20, 16, 12, 0)');
     aCtx.fillStyle = aGrad;
     aCtx.fillRect(0, 0, 128, 128);
   }
@@ -72,10 +74,10 @@
   const pCtx = puffCanvas.getContext('2d');
   if (pCtx) {
     const grad = pCtx.createRadialGradient(64, 64, 4, 64, 64, 62);
-    grad.addColorStop(0, 'rgba(222, 148, 91, 0.36)');
-    grad.addColorStop(0.45, 'rgba(216, 178, 152, 0.16)');
-    grad.addColorStop(0.75, 'rgba(180, 88, 54, 0.06)');
-    grad.addColorStop(1, 'rgba(82, 52, 80, 0)');
+    grad.addColorStop(0, 'rgba(207, 169, 110, 0.34)');
+    grad.addColorStop(0.45, 'rgba(217, 197, 167, 0.16)');
+    grad.addColorStop(0.75, 'rgba(150, 112, 68, 0.06)');
+    grad.addColorStop(1, 'rgba(33, 26, 19, 0)');
     pCtx.fillStyle = grad;
     pCtx.fillRect(0, 0, 128, 128);
   }
@@ -203,8 +205,9 @@
       hasPointerMoved = true;
       targetX = e.clientX;
       targetY = e.clientY;
+      lastPointerTs = performance.now();
       if (enabled && !document.hidden && !isIntroActive() && !animFrameId) {
-        lastTs = performance.now();
+        lastTs = lastPointerTs;
         animFrameId = window.requestAnimationFrame(frame);
       }
     },
@@ -238,10 +241,11 @@
       hasPointerMoved = true;
       targetX = e.clientX;
       targetY = e.clientY;
+      lastPointerTs = performance.now();
       // Subtle micro-gust pulse on click
       pointerSpeed = Math.min(pointerSpeed + 18, 42);
       if (enabled && !document.hidden && !isIntroActive() && !animFrameId) {
-        lastTs = performance.now();
+        lastTs = lastPointerTs;
         animFrameId = window.requestAnimationFrame(frame);
       }
     },
@@ -262,10 +266,12 @@
     lastTs = now;
     time += dt;
 
-    // On mobile/touch devices, fade cleanly and pause rAF once touch becomes idle
-    const touchActive = !isTouchOrMobile || (now - lastTouchTs < TOUCH_IDLE_MS);
-    const targetOpacity = enabled && touchActive ? 1 : 0;
-    globalOpacity += (targetOpacity - globalOpacity) * Math.min(1, dt * (touchActive ? 10 : 5));
+    // Auto-sleep when idle on BOTH mobile and desktop so GPU stays at 0% while reading/scrolling
+    const activeTs = isTouchOrMobile ? lastTouchTs : lastPointerTs;
+    const idleLimit = isTouchOrMobile ? TOUCH_IDLE_MS : DESKTOP_IDLE_MS;
+    const stormActive = now - activeTs < idleLimit;
+    const targetOpacity = enabled && stormActive ? 1 : 0;
+    globalOpacity += (targetOpacity - globalOpacity) * Math.min(1, dt * (stormActive ? 10 : 4.5));
 
     if (dirtyBox) {
       ctx.clearRect(dirtyBox.x, dirtyBox.y, dirtyBox.w, dirtyBox.h);
@@ -273,7 +279,7 @@
       ctx.clearRect(0, 0, width, height);
     }
 
-    if (globalOpacity <= 0.01 && (!enabled || !touchActive)) {
+    if (globalOpacity <= 0.01 && (!enabled || !stormActive)) {
       globalOpacity = 0;
       ctx.clearRect(0, 0, width, height);
       dirtyBox = null;
@@ -478,7 +484,7 @@
       ctx.fill();
     }
     if (spiceViolet.length) {
-      ctx.fillStyle = 'rgba(182, 134, 198, 0.95)';
+      ctx.fillStyle = 'rgba(240, 218, 169, 0.90)';
       ctx.beginPath();
       for (let k = 0; k < spiceViolet.length; k += 3) {
         ctx.moveTo(spiceViolet[k] + spiceViolet[k + 2], spiceViolet[k + 1]);
@@ -505,20 +511,23 @@
   resize();
   initPools();
   if (enabled && !document.hidden && !isTouchOrMobile && !isIntroActive()) {
+    lastPointerTs = performance.now();
     globalOpacity = 1;
     animFrameId = window.requestAnimationFrame(frame);
   }
 
   document.addEventListener('arrakis:introDone', function () {
     if (enabled && !document.hidden && !isTouchOrMobile && !animFrameId) {
-      lastTs = performance.now();
+      lastPointerTs = performance.now();
+      lastTs = lastPointerTs;
       animFrameId = window.requestAnimationFrame(frame);
     }
   });
 
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && enabled && !isTouchOrMobile && !isIntroActive() && !animFrameId) {
-      lastTs = performance.now();
+    const now = performance.now();
+    if (!document.hidden && enabled && !isTouchOrMobile && !isIntroActive() && !animFrameId && (now - lastPointerTs < DESKTOP_IDLE_MS)) {
+      lastTs = now;
       animFrameId = window.requestAnimationFrame(frame);
     } else if (document.hidden && animFrameId) {
       window.cancelAnimationFrame(animFrameId);
@@ -536,7 +545,8 @@
         if (isTouchOrMobile) {
           wakeTouchStorm(width * 0.5, height * 0.62, 16);
         } else if (!animFrameId && !document.hidden && !isIntroActive()) {
-          lastTs = performance.now();
+          lastPointerTs = performance.now();
+          lastTs = lastPointerTs;
           animFrameId = window.requestAnimationFrame(frame);
         }
       } else {
@@ -570,7 +580,7 @@
       const tw = window.innerWidth;
       const th = window.innerHeight;
       const smallViewport = tw < 768;
-      const tdpr = Math.min(window.devicePixelRatio || 1, smallViewport ? 1 : 2);
+      const tdpr = Math.min(window.devicePixelRatio || 1, smallViewport ? 1 : 1.15);
       transCanvas.width = Math.floor(tw * tdpr);
       transCanvas.height = Math.floor(th * tdpr);
       transCtx.setTransform(tdpr, 0, 0, tdpr, 0, 0);
@@ -578,8 +588,8 @@
       const streaks = [];
       const clouds = [];
       const colorList = [COLORS.gold, COLORS.amber, COLORS.haze, COLORS.rust];
-      const streakCount = smallViewport ? 95 : 220;
-      const cloudCount = smallViewport ? 12 : 26;
+      const streakCount = smallViewport ? 72 : 140;
+      const cloudCount = smallViewport ? 8 : 14;
 
       for (let i = 0; i < streakCount; i++) {
         streaks.push({
@@ -600,8 +610,8 @@
           y: rand(-80, th + 80),
           vx: direction * rand(smallViewport ? 850 : 1100, smallViewport ? 1500 : 2100),
           vy: rand(-140, 140),
-          size: rand(smallViewport ? 180 : 260, smallViewport ? 360 : 560),
-          alpha: rand(0.28, 0.56)
+          size: rand(smallViewport ? 160 : 220, smallViewport ? 300 : 420),
+          alpha: rand(0.28, 0.52)
         });
       }
 
@@ -693,7 +703,7 @@
       const mw = window.innerWidth;
       const mh = window.innerHeight;
       const smallScreen = mw < 768;
-      const mdpr = Math.min(window.devicePixelRatio || 1, smallScreen ? 1 : 1.25);
+      const mdpr = 1;
       modalStormCanvas.width = Math.floor(mw * mdpr);
       modalStormCanvas.height = Math.floor(mh * mdpr);
       modalStormCtx.setTransform(mdpr, 0, 0, mdpr, 0, 0);
@@ -701,8 +711,8 @@
       const cx = mw * 0.5;
       const cy = mh * 0.5;
       const colorList = [COLORS.gold, COLORS.amber, COLORS.haze, COLORS.rust];
-      const grainTotal = smallScreen ? 52 : 104;
-      const cloudTotal = smallScreen ? 10 : 16;
+      const grainTotal = smallScreen ? 42 : 84;
+      const cloudTotal = smallScreen ? 6 : 10;
       const swirlGrains = [];
       const swirlClouds = [];
 
